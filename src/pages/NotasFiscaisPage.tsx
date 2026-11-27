@@ -153,7 +153,7 @@ export function NotasFiscaisInner() {
                 <td className="p-3">{new Date(n.data_emissao || n.created_at).toLocaleDateString('pt-BR')}</td>
                 <td className="p-3">{brl(Number(n.valor_total))}</td>
                 <td className="p-3"><span className="rounded border px-2 py-0.5 text-xs font-semibold">{n.ambiente === 1 ? 'Produção' : 'Homolog'}</span></td>
-                <td className="p-3"><span title={n.motivo_rejeicao || undefined} className={`rounded px-2 py-0.5 text-xs font-bold ${STATUS_CLS[n.status] ?? 'border'}`}>{n.status}</span></td>
+                <td className="p-3">{ehEntrada(n) && <span className="mr-1 rounded bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800 border border-amber-300">devolução</span>}<span title={n.motivo_rejeicao || undefined} className={`rounded px-2 py-0.5 text-xs font-bold ${STATUS_CLS[n.status] ?? 'border'}`}>{n.status}</span></td>
                 <td className="p-2 text-right">
                   {n.status === 'rascunho'
                     ? <Button size="sm" variant="ghost" onClick={() => setEditor({ id: n.id })}><Pencil size={14} className="mr-1" /> Continuar</Button>
