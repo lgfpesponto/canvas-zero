@@ -12,7 +12,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
 const Body = z.object({
-  acao: z.enum(["autorizar", "evento", "status"]),
+  acao: z.enum(["autorizar", "evento", "status", "distribuicao-dfe", "manifestacao"]),
   payload: z.record(z.unknown()).default({}),
 });
 
@@ -78,7 +78,11 @@ Deno.serve(async (req) => {
       void assinarNfe; void keyPem; void certPem;
     }
 
-    const { data: cfg } = await sb.from("nfe_config").select("ambiente, uf").order("created_at").limit(1).maybeSingle();
+    const { data: cfg } = await sb.from("nfe_config").select("id, ambiente, uf, dfe_ult_nsu").order("created_at").limit(1).maybeSingle();
+
+    if (acao === "distribuicao-dfe" || acao === "manifestacao") {
+      return await dfe(acao, payload as Record<string, unknown>, { sb, url, token, pfx, senha, cfg });
+    }
 
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 55000);
@@ -132,4 +136,96 @@ async function assinarNfe(xml: string, keyPem: string, certPem: string): Promise
   });
   sig.computeSignature(limpo, { location: { reference: xpath, action: "after" } });
   return sig.getSignedXml();
+}
+
+// ---------- Notas de compra (DF-e) ----------
+const CNPJ_DEST = "02139487000113";
+const tag = (x: string, t: string) => x.match(new RegExp(`<(?:\\w+:)?${t}[^>]*>([\\s\\S]*?)</(?:\\w+:)?${t}>`))?.[1]?.trim() ?? null;
+
+async function gunzipB64(b64: string): Promise<string> {
+  const bin = Uint8Array.from(atob(b64.replace(/\s+/g, "")), (c) => c.charCodeAt(0));
+  const stream = new Blob([bin]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return await new Response(stream).text();
+}
+
+async function postProxy(url: string, token: string, rota: string, body: unknown) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 55000);
+  const res = await fetch(`${url.replace(/\/$/, "")}/${rota}`, {
+    method: "POST", signal: ctrl.signal,
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  }).finally(() => clearTimeout(t));
+  const text = await res.text();
+  let b: any; try { b = JSON.parse(text); } catch { b = { raw: text.slice(0, 2000) }; }
+  console.log(`nfe-proxy ${rota} -> ${res.status} cStat=${b?.cStat ?? "?"}`);
+  return { status: res.status, body: b };
+}
+
+async function dfe(acao: string, payload: Record<string, unknown>, c: any) {
+  const ambiente = c.cfg?.ambiente ?? 2;
+  if (acao === "distribuicao-dfe") {
+    const ch = payload.chNFeConsulta ? String(payload.chNFeConsulta).replace(/\D/g, "") : "";
+    const ultNSU = String(c.cfg?.dfe_ult_nsu ?? "0").padStart(15, "0");
+    const req: Record<string, unknown> = { pfxBase64: c.pfx, senhaCertificado: c.senha, ambiente, cnpj: CNPJ_DEST, cUFAutor: "35" };
+    if (ch) req.chNFeConsulta = ch; else req.ultNSU = ultNSU;
+    const { status, body } = await postProxy(c.url, c.token, "distribuicao-dfe", req);
+    if (status >= 400) return json({ error: body?.error ?? body?.xMotivo ?? "Falha no proxy", ...body }, status);
+    const bruto = String(body.xmlBruto ?? body.xml ?? "");
+    const cStat = String(body.cStat ?? tag(bruto, "cStat") ?? "");
+    const xMotivo = String(body.xMotivo ?? tag(bruto, "xMotivo") ?? "");
+    const novoUlt = String(body.ultNSU ?? tag(bruto, "ultNSU") ?? "");
+    const maxNSU = String(body.maxNSU ?? tag(bruto, "maxNSU") ?? "");
+    let resumos = 0, completos = 0;
+    const docs = [...bruto.matchAll(/<docZip([^>]*)>([\s\S]*?)<\/docZip>/g)];
+    for (const d of docs) {
+      const nsu = d[1].match(/NSU="(\d+)"/)?.[1] ?? null;
+      const schema = d[1].match(/schema="([^"]+)"/)?.[1] ?? "";
+      let xml = ""; try { xml = await gunzipB64(d[2]); } catch { continue; }
+      if (schema.startsWith("resNFe")) {
+        const chave = tag(xml, "chNFe"); if (!chave) continue;
+        await c.sb.from("nfe_dfe_recebidos").upsert({
+          chave_acesso: chave, nsu, cnpj_emitente: tag(xml, "CNPJ") ?? tag(xml, "CPF"), nome_emitente: tag(xml, "xNome"),
+          ie_emitente: tag(xml, "IE"), data_emissao: tag(xml, "dhEmi"), valor_total: Number(tag(xml, "vNF") ?? 0),
+          situacao_nfe: tag(xml, "cSitNFe"), resumo_xml: xml, ambiente,
+        }, { onConflict: "chave_acesso" });
+        resumos++;
+      } else if (schema.startsWith("procNFe")) {
+        const chave = xml.match(/Id="NFe(\d{44})"/)?.[1] ?? tag(xml, "chNFe"); if (!chave) continue;
+        const emit = tag(xml, "emit") ?? "";
+        await c.sb.from("nfe_dfe_recebidos").upsert({
+          chave_acesso: chave, nsu, cnpj_emitente: tag(emit, "CNPJ") ?? tag(emit, "CPF"), nome_emitente: tag(emit, "xNome"),
+          ie_emitente: tag(emit, "IE"), data_emissao: tag(xml, "dhEmi"), valor_total: Number(tag(tag(xml, "ICMSTot") ?? "", "vNF") ?? 0),
+          xml_completo: xml, ambiente,
+        }, { onConflict: "chave_acesso" });
+        completos++;
+      }
+    }
+    if (!ch && novoUlt && c.cfg?.id) {
+      await c.sb.from("nfe_config").update({ dfe_ult_nsu: novoUlt, dfe_ultima_consulta: new Date().toISOString() }).eq("id", c.cfg.id);
+    }
+    return json({ cStat, xMotivo, ultNSU: novoUlt, maxNSU, resumos, completos });
+  }
+
+  // manifestacao: Ciência da Operação (o proxy assina)
+  const chNFe = String(payload.chNFe ?? "").replace(/\D/g, "");
+  if (chNFe.length !== 44) return json({ error: "Chave de acesso inválida" }, 400);
+  const tp = "210210";
+  const p = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date());
+  const dhEvento = p.replace(" ", "T") + "-03:00";
+  const xmlEvento = `<envEvento versao="1.00" xmlns="http://www.portalfiscal.inf.br/nfe"><idLote>1</idLote><evento versao="1.00"><infEvento Id="ID${tp}${chNFe}01"><cOrgao>91</cOrgao><tpAmb>${ambiente}</tpAmb><CNPJ>${CNPJ_DEST}</CNPJ><chNFe>${chNFe}</chNFe><dhEvento>${dhEvento}</dhEvento><tpEvento>${tp}</tpEvento><nSeqEvento>1</nSeqEvento><verEvento>1.00</verEvento><detEvento versao="1.00"><descEvento>Ciencia da Operacao</descEvento></detEvento></infEvento></evento></envEvento>`;
+  const { status, body } = await postProxy(c.url, c.token, "manifestacao", { xmlEventoAssinado: xmlEvento, pfxBase64: c.pfx, senhaCertificado: c.senha, ambiente });
+  if (status >= 400) return json({ error: body?.error ?? body?.xMotivo ?? "Falha no proxy", ...body }, status);
+  const bruto = String(body.xmlBruto ?? body.xml ?? "");
+  // cStat do evento (dentro de retEvento) tem prioridade sobre o do lote (128)
+  const ret = tag(bruto, "retEvento") ?? "";
+  const cStat = String(tag(ret, "cStat") ?? body.cStat ?? tag(bruto, "cStat") ?? "");
+  const xMotivo = String(tag(ret, "xMotivo") ?? body.xMotivo ?? tag(bruto, "xMotivo") ?? "");
+  const ok = cStat === "135" || cStat === "136" || cStat === "573";
+  await c.sb.from("nfe_dfe_recebidos").update({
+    manifestacao: ok ? "ciencia" : "sem_manifestacao",
+    data_manifestacao: ok ? new Date().toISOString() : null,
+    manifestacao_retorno: `${cStat} - ${xMotivo}`,
+  }).eq("chave_acesso", chNFe);
+  return json({ ok, cStat, xMotivo });
 }

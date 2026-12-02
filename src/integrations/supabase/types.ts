@@ -1529,6 +1529,8 @@ export type Database = {
           crt: number
           csc: string | null
           csc_id: string | null
+          dfe_ult_nsu: string
+          dfe_ultima_consulta: string | null
           email: string | null
           id: string
           inscricao_estadual: string
@@ -1563,6 +1565,8 @@ export type Database = {
           crt?: number
           csc?: string | null
           csc_id?: string | null
+          dfe_ult_nsu?: string
+          dfe_ultima_consulta?: string | null
           email?: string | null
           id?: string
           inscricao_estadual: string
@@ -1596,6 +1600,8 @@ export type Database = {
           crt?: number
           csc?: string | null
           csc_id?: string | null
+          dfe_ult_nsu?: string
+          dfe_ultima_consulta?: string | null
           email?: string | null
           id?: string
           inscricao_estadual?: string
@@ -1680,6 +1686,67 @@ export type Database = {
           uf?: string
           updated_at?: string
           vendedor_nome?: string | null
+        }
+        Relationships: []
+      }
+      nfe_dfe_recebidos: {
+        Row: {
+          ambiente: number | null
+          chave_acesso: string
+          cnpj_emitente: string | null
+          created_at: string
+          data_emissao: string | null
+          data_manifestacao: string | null
+          id: string
+          ie_emitente: string | null
+          manifestacao: string
+          manifestacao_retorno: string | null
+          nome_emitente: string | null
+          nsu: string | null
+          resumo_xml: string | null
+          situacao_nfe: string | null
+          updated_at: string
+          valor_total: number | null
+          xml_completo: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          ambiente?: number | null
+          chave_acesso: string
+          cnpj_emitente?: string | null
+          created_at?: string
+          data_emissao?: string | null
+          data_manifestacao?: string | null
+          id?: string
+          ie_emitente?: string | null
+          manifestacao?: string
+          manifestacao_retorno?: string | null
+          nome_emitente?: string | null
+          nsu?: string | null
+          resumo_xml?: string | null
+          situacao_nfe?: string | null
+          updated_at?: string
+          valor_total?: number | null
+          xml_completo?: string | null
+        }
+        Update: {
+          ambiente?: number | null
+          chave_acesso?: string
+          cnpj_emitente?: string | null
+          created_at?: string
+          data_emissao?: string | null
+          data_manifestacao?: string | null
+          id?: string
+          ie_emitente?: string | null
+          manifestacao?: string
+          manifestacao_retorno?: string | null
+          nome_emitente?: string | null
+          nsu?: string | null
+          resumo_xml?: string | null
+          situacao_nfe?: string | null
+          updated_at?: string
+          valor_total?: number | null
+          xml_completo?: string | null
         }
         Relationships: []
       }

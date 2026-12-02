@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Copy, Filter, P
 import { toast } from 'sonner';
 import { BagyNfeMenu } from '@/components/fiscal/BagyNfeMenu';
 import NovaNotaFiscalForm from '@/components/fiscal/NovaNotaFiscalForm';
+import ComprasDfe from '@/components/fiscal/ComprasDfe';
 import { useNfeAccess, useNfePagesAccess } from "@/hooks/useNfeAccess";
 
 const brl = (v: number) => (v ?? 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -23,7 +24,7 @@ type Filtros = { de: string; ate: string; status: string; cliente: string };
 const vazio: Filtros = { de: '', ate: '', status: '', cliente: '' };
 
 export function NotasFiscaisInner() {
-  const [aba, setAba] = useState<'saidas' | 'entradas'>('saidas');
+  const [aba, setAba] = useState<'saidas' | 'entradas' | 'compras'>('saidas');
   const [notas, setNotas] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState<Filtros>(vazio);
@@ -107,17 +108,18 @@ export function NotasFiscaisInner() {
       </div>
 
       <div className="flex gap-4 border-b">
-        {(['saidas', 'entradas'] as const).map(k => (
+        {(['saidas', 'entradas', 'compras'] as const).map(k => (
           <button key={k} onClick={() => { setAba(k); setPagina(1); }}
             className={`-mb-px border-b-2 px-2 pb-2 text-sm ${aba === k ? 'border-primary font-semibold text-primary' : 'border-transparent text-muted-foreground'}`}>
-            {k === 'saidas' ? 'Saídas' : 'Entradas'}
+            {k === 'saidas' ? 'Saídas' : k === 'entradas' ? 'Entradas' : 'Compras'}
           </button>
         ))}
       </div>
       <p className="text-sm text-muted-foreground">
-        {aba === 'saidas' ? 'Documentos fiscais de saída (NF-e modelo 55).' : 'Notas de entrada (devoluções).'}
+        {aba === 'saidas' ? 'Documentos fiscais de saída (NF-e modelo 55).' : aba === 'entradas' ? 'Notas de entrada (devoluções).' : 'Notas de compra emitidas contra o CNPJ 02.139.487/0001-13 (SEFAZ).'}
       </p>
 
+      {aba === 'compras' ? <ComprasDfe /> : <>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Card label="Autorizadas" valor={resumo.autQtd} sub={brl(resumo.autValor)} />
         <Card label="Canceladas" valor={resumo.canceladas} />
@@ -181,6 +183,7 @@ export function NotasFiscaisInner() {
           </div>
         </div>
       </div>
+      </>}
     </div>
   );
 }
