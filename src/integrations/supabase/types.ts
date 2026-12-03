@@ -3709,6 +3709,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string[]
       }
+      has_any_role: { Args: { _user_id: string }; Returns: boolean }
       has_calc_access: { Args: { _uid: string }; Returns: boolean }
       has_nfe_access: { Args: { _user_id: string }; Returns: boolean }
       has_role: {
