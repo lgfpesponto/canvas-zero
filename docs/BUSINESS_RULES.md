@@ -5,6 +5,9 @@
 
 ## NF-e e DANFE
 
+- Compras recebidas: seleção acumulada entre páginas/filtros; ciência em lote somente para pendentes, sequencialmente com intervalo de 10 segundos e opção Parar. Erros ficam selecionados; SEFAZ 656 interrompe só o lote atual, sem trava de uma hora.
+- Apenas `admin_master` exclui compras recebidas, com confirmação explícita dos registros selecionados. Exclusão é local ao portal: não cancela NF-e nem desfaz ciência na SEFAZ; consultas posteriores podem trazer a nota novamente.
+
 - O DANFE só pode ser impresso para NF-e autorizada, com chave de acesso e protocolo.
 - O DANFE simplificado usa etiqueta térmica fixa de 100 × 150 mm; o DANFE completo usa A4.
 - Em homologação, ambos exibem “SEM VALOR FISCAL”.

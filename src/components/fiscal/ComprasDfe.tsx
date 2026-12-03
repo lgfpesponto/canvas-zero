@@ -2,7 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ChevronLeft, ChevronRight, Download, Filter, Loader2, Search, ShieldCheck, Square, X } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from '@/components/ui/alert-dialog';
+import { useAuth } from '@/contexts/AuthContext';
+import { ChevronLeft, ChevronRight, Download, Filter, Loader2, Search, ShieldCheck, Square, Trash2, X } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { COMPRAS_FILTROS_VAZIOS, chaveDfeValida, filtrarCompras } from '@/lib/fiscal/comprasFiltros';
 import { toast } from 'sonner';
@@ -20,6 +23,14 @@ function baixar(nome: string, xml: string) {
 }
 
 export default function ComprasDfe() {
+  const { user } = useAuth();
+  const podeExcluir = user?.role === 'admin_master';
+  const [selecionados, setSelecionados] = useState<Set<string>>(new Set());
+  const [lote, setLote] = useState<'ciencia' | 'excluir' | null>(null);
+  const [confirmacao, setConfirmacao] = useState<'ciencia' | 'excluir' | null>(null);
+  const [progresso, setProgresso] = useState('');
+  const [errosLote, setErrosLote] = useState<string[]>([]);
+  const pararLote = useRef(false);
   const [notas, setNotas] = useState<any[]>([]);
   const [form, setForm] = useState({ ...COMPRAS_FILTROS_VAZIOS });
   const [filtros, setFiltros] = useState({ ...COMPRAS_FILTROS_VAZIOS });
@@ -40,7 +51,11 @@ export default function ComprasDfe() {
       supabase.from('nfe_config').select('ambiente').order('created_at').limit(1).maybeSingle(),
     ]);
     if (error) toast.error(`Não foi possível carregar compras: ${error.message}`);
-    else setNotas((data as any[]) || []);
+    else {
+      const recebidas = (data as any[]) || [];
+      setNotas(recebidas);
+      setSelecionados(s => new Set([...s].filter(id => recebidas.some(n => n.id === id))));
+    }
     setAmbiente((cfg as any)?.ambiente ?? null); setCarregando(false);
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -112,6 +127,60 @@ export default function ComprasDfe() {
   const paginas = Math.max(1, Math.ceil(lista.length / 20));
   const pag = Math.min(pagina, paginas);
   const visiveis = lista.slice((pag - 1) * 20, pag * 20);
+  const ocupada = buscando || consultandoChave || !!acaoId || !!lote;
+  const selecionadas = notas.filter(n => selecionados.has(n.id));
+  const pendentesSelecionadas = selecionadas.filter(n => n.manifestacao !== 'ciencia' && !n.xml_completo);
+  const todasPagina = visiveis.length > 0 && visiveis.every(n => selecionados.has(n.id));
+  const marcar = (ids: string[], checked: boolean) => setSelecionados(s => {
+    const novo = new Set(s);
+    ids.forEach(id => checked ? novo.add(id) : novo.delete(id));
+    return novo;
+  });
+  const executarLote = async () => {
+    const tipo = confirmacao;
+    if (!tipo || ocupada || (tipo === 'excluir' && !podeExcluir)) return;
+    const alvo = tipo === 'ciencia' ? pendentesSelecionadas : selecionadas;
+    if (!alvo.length) return;
+    setConfirmacao(null); setLote(tipo); setErrosLote([]); pararLote.current = false;
+    let concluidas = 0;
+    const falhas: string[] = [];
+    try {
+      for (let i = 0; i < alvo.length; i++) {
+        if (pararLote.current) break;
+        const n = alvo[i];
+        setProgresso(`${i + 1}/${alvo.length}`);
+        let interromper = false;
+        try {
+          if (tipo === 'ciencia') {
+            const r = await chamar('manifestacao', { chNFe: n.chave_acesso });
+            if (!r.ok) {
+              interromper = String(r.cStat) === '656';
+              throw new Error(`${r.cStat} - ${r.xMotivo || 'Ciência não registrada'}`);
+            }
+          } else {
+            const { data, error } = await supabase.from('nfe_dfe_recebidos' as any).delete().eq('id', n.id).select('id');
+            if (error) throw error;
+            if (!data?.length) throw new Error('Exclusão não autorizada ou registro não encontrado.');
+          }
+          concluidas++;
+          marcar([n.id], false);
+        } catch (e: any) {
+          falhas.push(`${n.nome_emitente || 'Fornecedor'} · ${n.chave_acesso}: ${e.message}`);
+          setErrosLote([...falhas]);
+        }
+        if (interromper) { toast.warning('A SEFAZ pediu para aguardar (656). O lote foi interrompido, sem bloquear a tela.'); break; }
+        if (tipo === 'ciencia' && i < alvo.length - 1) {
+          for (let s = PAUSA_SEG; s > 0 && !pararLote.current; s--) {
+            setProgresso(`${i + 1}/${alvo.length} · próxima em ${s}s`);
+            await espera(1000);
+          }
+        }
+      }
+      if (concluidas) toast.success(`${concluidas} compra(s) ${tipo === 'ciencia' ? 'com ciência registrada' : 'excluída(s) do portal'}.`);
+    } finally {
+      await load(); setLote(null); setProgresso('');
+    }
+  };
   const resumo = useMemo(() => ({
     total: lista.reduce((s, n) => s + Number(n.valor_total || 0), 0),
     completos: lista.filter(n => !!n.xml_completo).length,
@@ -121,7 +190,7 @@ export default function ComprasDfe() {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2 border-b pb-3">
-        <Button onClick={buscar} disabled={buscando || consultandoChave}>
+        <Button onClick={buscar} disabled={ocupada}>
           {buscando ? <Loader2 size={14} className="mr-1 animate-spin" /> : <Search size={14} className="mr-1" />} Buscar notas (SEFAZ)
         </Button>
         {buscando && <Button variant="outline" onClick={() => { parar.current = true; }}><Square size={14} className="mr-1" /> Parar</Button>}
@@ -133,7 +202,7 @@ export default function ComprasDfe() {
           <label htmlFor="compras-chave-sefaz" className="text-xs font-medium">Buscar na SEFAZ por chave de acesso</label>
           <Input id="compras-chave-sefaz" placeholder="44 dígitos" inputMode="numeric" value={chave} onChange={e => setChave(e.target.value)} />
         </div>
-        <Button type="submit" variant="outline" disabled={!chave.trim() || buscando || consultandoChave}>
+        <Button type="submit" variant="outline" disabled={!chave.trim() || ocupada}>
           {consultandoChave ? <Loader2 size={14} className="mr-1 animate-spin" /> : <Search size={14} className="mr-1" />} Consultar chave
         </Button>
       </form>
@@ -171,15 +240,25 @@ export default function ComprasDfe() {
           <div key={label} className="min-w-0"><div className="text-xs text-muted-foreground">{label}</div><div className="break-words text-lg font-semibold">{valor}</div></div>)}
       </div>
       {notas.length === 1000 && <p className="text-xs text-muted-foreground">Exibindo as 1.000 compras mais recentes recebidas no portal.</p>}
+      <div className="flex flex-wrap items-center gap-2 border-y py-2">
+        <span className="text-sm font-medium">{selecionados.size} selecionada(s)</span>
+        <Button size="sm" variant="outline" disabled={ocupada || !lista.length} onClick={() => marcar(lista.map(n => n.id), true)}>Selecionar todas filtradas ({lista.length})</Button>
+        <Button size="sm" variant="ghost" disabled={ocupada || !selecionados.size} onClick={() => setSelecionados(new Set())}>Limpar seleção</Button>
+        <Button size="sm" disabled={ocupada || !pendentesSelecionadas.length} onClick={() => setConfirmacao('ciencia')}><ShieldCheck size={14} className="mr-1" />Dar ciência selecionadas ({pendentesSelecionadas.length})</Button>
+        {podeExcluir && <Button size="sm" variant="destructive" disabled={ocupada || !selecionados.size} onClick={() => setConfirmacao('excluir')}><Trash2 size={14} className="mr-1" />Excluir selecionadas</Button>}
+        {lote && <><span role="status" className="text-sm"><Loader2 size={14} className="mr-1 inline animate-spin" />{progresso}</span><Button size="sm" variant="outline" onClick={() => { pararLote.current = true; }}><Square size={14} className="mr-1" />Parar lote</Button></>}
+      </div>
+      {errosLote.length > 0 && <div role="alert" className="space-y-1 text-sm text-destructive"><p>Não concluídas (mantidas na seleção):</p>{errosLote.map((erro, i) => <p key={i} className="break-words">{erro}</p>)}</div>}
       <div className="overflow-x-auto rounded-lg border bg-card">
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-left text-xs">
-            <tr><th className="p-2">Fornecedor</th><th className="p-2">Emissão</th><th className="p-2 text-right">Valor</th><th className="p-2">Situação</th><th className="p-2">Ciência</th><th className="p-2"></th></tr>
+            <tr><th className="p-2"><Checkbox aria-label="Selecionar página" disabled={ocupada || !visiveis.length} checked={todasPagina ? true : visiveis.some(n => selecionados.has(n.id)) ? 'indeterminate' : false} onCheckedChange={v => marcar(visiveis.map(n => n.id), v === true)} /></th><th className="p-2">Fornecedor</th><th className="p-2">Emissão</th><th className="p-2 text-right">Valor</th><th className="p-2">Situação</th><th className="p-2">Ciência</th><th className="p-2"></th></tr>
           </thead>
           <tbody>
-            {lista.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-muted-foreground">{carregando ? 'Carregando compras...' : notas.length ? 'Nenhuma compra encontrada com esses filtros.' : 'Nenhuma nota de compra recebida. Clique em "Buscar notas (SEFAZ)".'}</td></tr>}
+            {lista.length === 0 && <tr><td colSpan={7} className="p-6 text-center text-muted-foreground">{carregando ? 'Carregando compras...' : notas.length ? 'Nenhuma compra encontrada com esses filtros.' : 'Nenhuma nota de compra recebida. Clique em "Buscar notas (SEFAZ)".'}</td></tr>}
             {visiveis.map(n => (
               <tr key={n.id} className="border-t">
+                <td className="p-2"><Checkbox aria-label={`Selecionar ${n.nome_emitente || n.chave_acesso}`} disabled={ocupada} checked={selecionados.has(n.id)} onCheckedChange={v => marcar([n.id], v === true)} /></td>
                 <td className="p-2"><div className="font-medium">{n.nome_emitente || '—'}</div><div className="text-xs text-muted-foreground">{n.cnpj_emitente} · {n.chave_acesso}</div></td>
                 <td className="p-2">{n.data_emissao ? new Date(n.data_emissao).toLocaleDateString('pt-BR') : '—'}</td>
                 <td className="p-2 text-right">{brl(Number(n.valor_total || 0))}</td>
@@ -188,9 +267,9 @@ export default function ComprasDfe() {
                   : <span className="text-xs text-muted-foreground" title={n.manifestacao_retorno || ''}>{n.manifestacao_retorno ? 'não registrada' : 'pendente'}</span>}</td>
                 <td className="p-2 text-right whitespace-nowrap">
                   {n.manifestacao !== 'ciencia' && !n.xml_completo && (
-                    <Button size="sm" variant="outline" disabled={acaoId === n.id} onClick={() => darCiencia(n)}><ShieldCheck size={14} className="mr-1" /> Dar ciência</Button>)}
+                    <Button size="sm" variant="outline" disabled={ocupada} onClick={() => darCiencia(n)}><ShieldCheck size={14} className="mr-1" /> Dar ciência</Button>)}
                   {(n.manifestacao === 'ciencia' || n.xml_completo) && (
-                    <Button size="sm" variant="outline" disabled={acaoId === n.id} onClick={() => baixarXml(n)}>
+                    <Button size="sm" variant="outline" disabled={ocupada} onClick={() => baixarXml(n)}>
                       {acaoId === n.id ? <Loader2 size={14} className="mr-1 animate-spin" /> : <Download size={14} className="mr-1" />} Baixar XML completo</Button>)}
                 </td>
               </tr>
@@ -206,6 +285,21 @@ export default function ComprasDfe() {
           <Button size="icon" variant="outline" aria-label="Próxima página" disabled={pag >= paginas} onClick={() => setPagina(pag + 1)}><ChevronRight size={16} /></Button>
         </div>
       </div>
+      <AlertDialog open={!!confirmacao} onOpenChange={open => { if (!open) setConfirmacao(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{confirmacao === 'excluir' ? `Excluir ${selecionadas.length} compra(s)?` : `Dar ciência em ${pendentesSelecionadas.length} compra(s)?`}</AlertDialogTitle>
+            <AlertDialogDescription>{confirmacao === 'excluir'
+              ? 'Exclusão permanente dos registros e XMLs selecionados do portal. Isso não cancela a NF-e nem desfaz a ciência na SEFAZ. Uma nova consulta pode trazer a nota novamente.'
+              : 'A ciência será enviada à SEFAZ para as compras pendentes selecionadas, uma por vez, com intervalo de 10 segundos. Isso não confirma a operação nem dá entrada no estoque.'}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="max-h-48 overflow-y-auto text-sm">{(confirmacao === 'excluir' ? selecionadas : pendentesSelecionadas).map(n => <p key={n.id} className="break-words">{n.nome_emitente || 'Fornecedor'} · {n.chave_acesso}</p>)}</div>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <Button variant={confirmacao === 'excluir' ? 'destructive' : 'default'} onClick={() => void executarLote()} disabled={ocupada}>Confirmar {confirmacao === 'excluir' ? 'exclusão' : 'ciência'}</Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

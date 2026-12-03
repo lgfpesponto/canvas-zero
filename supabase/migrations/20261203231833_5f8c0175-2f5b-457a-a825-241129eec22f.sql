@@ -1,0 +1,2 @@
+GRANT DELETE ON public.nfe_dfe_recebidos TO authenticated;
+CREATE POLICY "dfe del admin master" ON public.nfe_dfe_recebidos FOR DELETE TO authenticated USING ((select public.has_role((select auth.uid()), 'admin_master'::public.app_role)));

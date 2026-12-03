@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Compras NF-e: seleção persistente, ciência sequencial em lote e exclusão confirmada só pelo admin master
+- [x] Compras NF-e: 16 testes passaram; permissão de exclusão aplicada no banco (tela autenticada e SEFAZ real não verificadas: sessão externa indisponível)
+
 - [x] Compras NF-e: filtros por busca, período, situação, ciência e XML; consulta SEFAZ por chave
 - [x] Compras NF-e: resumo, paginação e testes dos filtros (consulta real não verificada: sessão externa indisponível)
 

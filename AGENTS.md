@@ -11,3 +11,4 @@
 - The pricing calculator (`/calculadora`) embeds `OrderPage`/`BeltOrderPage` with `calcMode`, receiving price and selections through `CalcEmitter`; this reuses the real production form instead of duplicating price rules.
 - Purchase NF-e (DF-e) lookup runs only on a manual click in the "Compras" tab, chaining batches with a 10s pause and never locking the screen; SEFAZ 656 only stops the current run (user rejected a 1h lock).
 - Purchase list filtering is isolated in `src/lib/fiscal/comprasFiltros.ts`; list criteria never become DF-e distribution parameters because SEFAZ supports NSU or access-key lookup, not supplier/date filters.
+- Purchase bulk actions retain selection across filters/pages, send science sequentially through the existing proxy, and delete only selected local records through admin-master RLS after confirmation; this avoids concurrent fiscal calls and unintended deletion.
