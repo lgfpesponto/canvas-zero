@@ -10,3 +10,4 @@
 - The Bagy order list loads without `payload` and links portal orders with one candidate query, matching numbers in memory; this avoids slow ILIKE scans.
 - The pricing calculator (`/calculadora`) embeds `OrderPage`/`BeltOrderPage` with `calcMode`, receiving price and selections through `CalcEmitter`; this reuses the real production form instead of duplicating price rules.
 - Purchase NF-e (DF-e) lookup runs only on a manual click in the "Compras" tab, chaining batches with a 10s pause and never locking the screen; SEFAZ 656 only stops the current run (user rejected a 1h lock).
+- Purchase list filtering is isolated in `src/lib/fiscal/comprasFiltros.ts`; list criteria never become DF-e distribution parameters because SEFAZ supports NSU or access-key lookup, not supplier/date filters.

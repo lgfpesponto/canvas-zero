@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Compras NF-e: filtros por busca, período, situação, ciência e XML; consulta SEFAZ por chave
+- [x] Compras NF-e: resumo, paginação e testes dos filtros (consulta real não verificada: sessão externa indisponível)
+
 - [x] Ficha adesiva: respiro abaixo da linha do cabeçalho (primeira categoria mais baixa)
 - [x] Ficha adesiva: divisórias horizontais entre categorias
 - [x] Ficha adesiva: linha vertical entre as colunas do cabeçalho

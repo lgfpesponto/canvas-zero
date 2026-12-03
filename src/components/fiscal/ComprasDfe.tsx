@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Download, Loader2, Search, ShieldCheck, Square } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Filter, Loader2, Search, ShieldCheck, Square, X } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { COMPRAS_FILTROS_VAZIOS, chaveDfeValida, filtrarCompras } from '@/lib/fiscal/comprasFiltros';
 import { toast } from 'sonner';
 import { chamar } from '@/lib/fiscal/proxyProvider';
 
@@ -19,7 +21,12 @@ function baixar(nome: string, xml: string) {
 
 export default function ComprasDfe() {
   const [notas, setNotas] = useState<any[]>([]);
-  const [busca, setBusca] = useState('');
+  const [form, setForm] = useState({ ...COMPRAS_FILTROS_VAZIOS });
+  const [filtros, setFiltros] = useState({ ...COMPRAS_FILTROS_VAZIOS });
+  const [pagina, setPagina] = useState(1);
+  const [chave, setChave] = useState('');
+  const [consultandoChave, setConsultandoChave] = useState(false);
+  const [carregando, setCarregando] = useState(true);
   const [buscando, setBuscando] = useState(false);
   const [aviso, setAviso] = useState('');
   const [ambiente, setAmbiente] = useState<number | null>(null);
@@ -27,12 +34,14 @@ export default function ComprasDfe() {
   const parar = useRef(false);
 
   const load = useCallback(async () => {
-    const [{ data }, { data: cfg }] = await Promise.all([
+    const [{ data, error }, { data: cfg }] = await Promise.all([
       supabase.from('nfe_dfe_recebidos' as any).select('id, chave_acesso, cnpj_emitente, nome_emitente, data_emissao, valor_total, situacao_nfe, manifestacao, manifestacao_retorno, xml_completo')
         .order('data_emissao', { ascending: false }).limit(1000),
       supabase.from('nfe_config').select('ambiente').order('created_at').limit(1).maybeSingle(),
     ]);
-    setNotas((data as any[]) || []); setAmbiente((cfg as any)?.ambiente ?? null);
+    if (error) toast.error(`Não foi possível carregar compras: ${error.message}`);
+    else setNotas((data as any[]) || []);
+    setAmbiente((cfg as any)?.ambiente ?? null); setCarregando(false);
   }, []);
   useEffect(() => { load(); }, [load]);
 
@@ -84,33 +93,97 @@ export default function ComprasDfe() {
     } catch (e: any) { toast.error(e.message); } finally { setAcaoId(null); }
   };
 
-  const q = busca.toLowerCase();
-  const lista = notas.filter(n => !q || `${n.nome_emitente} ${n.cnpj_emitente} ${n.chave_acesso}`.toLowerCase().includes(q));
+  const consultarChave = async () => {
+    if (!chaveDfeValida(chave)) { toast.error('Informe uma chave de acesso com 44 dígitos.'); return; }
+    setConsultandoChave(true);
+    try {
+      const r: any = await chamar('distribuicao-dfe' as any, { chNFeConsulta: chave.replace(/\s/g, '') });
+      await load();
+      if (String(r.cStat) === '656') toast.warning('A SEFAZ pediu para aguardar (656 - Consumo Indevido). Nenhuma nova tentativa será feita nesta consulta.');
+      else if (String(r.cStat) === '138') {
+        const novos = { ...COMPRAS_FILTROS_VAZIOS, busca: chave.replace(/\s/g, '') };
+        setForm(novos); setFiltros(novos); setPagina(1);
+        toast.success('Consulta concluída.');
+      } else toast.warning(`${r.cStat} - ${r.xMotivo || 'Nenhum documento disponível para essa chave.'}`);
+    } catch (e: any) { toast.error(e.message); }
+    finally { setConsultandoChave(false); }
+  };
+  const lista = useMemo(() => filtrarCompras(notas, filtros), [notas, filtros]);
+  const paginas = Math.max(1, Math.ceil(lista.length / 20));
+  const pag = Math.min(pagina, paginas);
+  const visiveis = lista.slice((pag - 1) * 20, pag * 20);
+  const resumo = useMemo(() => ({
+    total: lista.reduce((s, n) => s + Number(n.valor_total || 0), 0),
+    completos: lista.filter(n => !!n.xml_completo).length,
+    pendentes: lista.filter(n => n.manifestacao !== 'ciencia' && !n.xml_completo).length,
+  }), [lista]);
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-card p-3">
-        <Button onClick={buscar} disabled={buscando}>
+      <div className="flex flex-wrap items-center gap-2 border-b pb-3">
+        <Button onClick={buscar} disabled={buscando || consultandoChave}>
           {buscando ? <Loader2 size={14} className="mr-1 animate-spin" /> : <Search size={14} className="mr-1" />} Buscar notas (SEFAZ)
         </Button>
         {buscando && <Button variant="outline" onClick={() => { parar.current = true; }}><Square size={14} className="mr-1" /> Parar</Button>}
         {aviso && <span className="text-sm text-muted-foreground">{aviso}</span>}
-        <Input className="ml-auto max-w-xs" placeholder="Fornecedor, CNPJ ou chave" value={busca} onChange={e => setBusca(e.target.value)} />
         {ambiente === 2 && <span className="rounded bg-secondary px-2 py-0.5 text-xs font-semibold">HOMOLOGAÇÃO</span>}
       </div>
+      <form className="flex flex-wrap items-end gap-2" onSubmit={e => { e.preventDefault(); void consultarChave(); }}>
+        <div className="min-w-0 flex-1 space-y-1">
+          <label htmlFor="compras-chave-sefaz" className="text-xs font-medium">Buscar na SEFAZ por chave de acesso</label>
+          <Input id="compras-chave-sefaz" placeholder="44 dígitos" inputMode="numeric" value={chave} onChange={e => setChave(e.target.value)} />
+        </div>
+        <Button type="submit" variant="outline" disabled={!chave.trim() || buscando || consultandoChave}>
+          {consultandoChave ? <Loader2 size={14} className="mr-1 animate-spin" /> : <Search size={14} className="mr-1" />} Consultar chave
+        </Button>
+      </form>
+      <form className="grid grid-cols-1 gap-3 border-y py-3 sm:grid-cols-2 lg:grid-cols-3" onSubmit={e => {
+        e.preventDefault();
+        if (form.de && form.ate && form.de > form.ate) { toast.error('A data inicial deve ser anterior ou igual à final.'); return; }
+        setFiltros({ ...form }); setPagina(1);
+      }}>
+        <div className="space-y-1 sm:col-span-2 lg:col-span-3">
+          <label htmlFor="compras-busca" className="text-xs font-medium">Buscar nas compras recebidas</label>
+          <Input id="compras-busca" placeholder="Fornecedor, CNPJ ou chave de acesso" value={form.busca} onChange={e => setForm(f => ({ ...f, busca: e.target.value }))} />
+        </div>
+        <div className="space-y-1"><label htmlFor="compras-de" className="text-xs font-medium">Emissão — De</label>
+          <Input id="compras-de" type="date" value={form.de} onChange={e => setForm(f => ({ ...f, de: e.target.value }))} /></div>
+        <div className="space-y-1"><label htmlFor="compras-ate" className="text-xs font-medium">Emissão — Até</label>
+          <Input id="compras-ate" type="date" value={form.ate} onChange={e => setForm(f => ({ ...f, ate: e.target.value }))} /></div>
+        {([
+          ['situacao', 'Situação da NF-e', [['todas', 'Todas'], ['1', 'Autorizada'], ['2', 'Denegada'], ['3', 'Cancelada']]],
+          ['ciencia', 'Ciência', [['todas', 'Todas'], ['dada', 'Ciência dada'], ['pendente', 'Pendente de ciência']]],
+          ['xml', 'Disponibilidade do XML', [['todos', 'Todos'], ['completo', 'XML completo'], ['resumo', 'Apenas resumo']]],
+        ] as const).map(([campo, label, opcoes]) => <div key={campo} className="space-y-1">
+          <label htmlFor={`compras-${campo}`} className="text-xs font-medium">{label}</label>
+          <Select value={form[campo]} onValueChange={v => setForm(f => ({ ...f, [campo]: v }))}>
+            <SelectTrigger id={`compras-${campo}`}><SelectValue /></SelectTrigger>
+            <SelectContent>{opcoes.map(([value, text]) => <SelectItem key={value} value={value}>{text}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>)}
+        <div className="flex flex-wrap items-end gap-2">
+          <Button type="submit"><Filter size={14} className="mr-1" /> Filtrar</Button>
+          <Button type="button" variant="outline" onClick={() => { setForm({ ...COMPRAS_FILTROS_VAZIOS }); setFiltros({ ...COMPRAS_FILTROS_VAZIOS }); setPagina(1); }}><X size={14} className="mr-1" /> Limpar filtros</Button>
+        </div>
+      </form>
+      <div className="grid grid-cols-2 gap-3 py-2 lg:grid-cols-4">
+        {([['Notas encontradas', lista.length], ['Valor total', brl(resumo.total)], ['XML completo', resumo.completos], ['Pendente de ciência', resumo.pendentes]] as const).map(([label, valor]) =>
+          <div key={label} className="min-w-0"><div className="text-xs text-muted-foreground">{label}</div><div className="break-words text-lg font-semibold">{valor}</div></div>)}
+      </div>
+      {notas.length === 1000 && <p className="text-xs text-muted-foreground">Exibindo as 1.000 compras mais recentes recebidas no portal.</p>}
       <div className="overflow-x-auto rounded-lg border bg-card">
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-left text-xs">
             <tr><th className="p-2">Fornecedor</th><th className="p-2">Emissão</th><th className="p-2 text-right">Valor</th><th className="p-2">Situação</th><th className="p-2">Ciência</th><th className="p-2"></th></tr>
           </thead>
           <tbody>
-            {lista.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-muted-foreground">Nenhuma nota de compra. Clique em "Buscar notas (SEFAZ)".</td></tr>}
-            {lista.map(n => (
+            {lista.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-muted-foreground">{carregando ? 'Carregando compras...' : notas.length ? 'Nenhuma compra encontrada com esses filtros.' : 'Nenhuma nota de compra recebida. Clique em "Buscar notas (SEFAZ)".'}</td></tr>}
+            {visiveis.map(n => (
               <tr key={n.id} className="border-t">
                 <td className="p-2"><div className="font-medium">{n.nome_emitente || '—'}</div><div className="text-xs text-muted-foreground">{n.cnpj_emitente} · {n.chave_acesso}</div></td>
                 <td className="p-2">{n.data_emissao ? new Date(n.data_emissao).toLocaleDateString('pt-BR') : '—'}</td>
                 <td className="p-2 text-right">{brl(Number(n.valor_total || 0))}</td>
-                <td className="p-2">{n.xml_completo ? 'XML completo' : SITUACAO[n.situacao_nfe] || 'Resumo'}</td>
+                <td className="p-2">{SITUACAO[n.situacao_nfe] || 'Não informada'}<div className="text-xs text-muted-foreground">{n.xml_completo ? 'XML completo' : 'Resumo'}</div></td>
                 <td className="p-2">{n.manifestacao === 'ciencia' ? <span className="rounded bg-primary px-2 py-0.5 text-xs text-primary-foreground">ciência dada</span>
                   : <span className="text-xs text-muted-foreground" title={n.manifestacao_retorno || ''}>{n.manifestacao_retorno ? 'não registrada' : 'pendente'}</span>}</td>
                 <td className="p-2 text-right whitespace-nowrap">
@@ -124,6 +197,14 @@ export default function ComprasDfe() {
             ))}
           </tbody>
         </table>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs text-muted-foreground">{lista.length ? `${(pag - 1) * 20 + 1}–${Math.min(pag * 20, lista.length)} de ${lista.length} notas` : '0 notas'}</span>
+        <div className="flex items-center gap-2">
+          <Button size="icon" variant="outline" aria-label="Página anterior" disabled={pag <= 1} onClick={() => setPagina(pag - 1)}><ChevronLeft size={16} /></Button>
+          <span className="text-sm">{pag} / {paginas}</span>
+          <Button size="icon" variant="outline" aria-label="Próxima página" disabled={pag >= paginas} onClick={() => setPagina(pag + 1)}><ChevronRight size={16} /></Button>
+        </div>
       </div>
     </div>
   );
