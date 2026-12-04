@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { last12MonthsRange, resolveSalesChartMode } from './salesChartPeriod';
+import { last12MonthsRange, resolveSalesChartMode, DEFAULT_CHART_PRODUCTS, defaultChartVendedores } from './salesChartPeriod';
 
 describe('gráfico de vendas por período', () => {
   it('padrão mostra os últimos 12 meses inteiros', () => {
@@ -15,5 +15,11 @@ describe('gráfico de vendas por período', () => {
   });
   it('mais de um ano mostra resumo anual', () => {
     expect(resolveSalesChartMode('2025-01-01', '2026-01-31')).toBe('ano');
+  });
+  it('pré-marca bota e bota pronta entrega no filtro de produtos', () => {
+    expect(DEFAULT_CHART_PRODUCTS).toEqual(['bota', 'bota_pronta_entrega']);
+  });
+  it('pré-marca todos os vendedores exceto estoque', () => {
+    expect(defaultChartVendedores(['Estoque', 'Mari', 'Stefany', ''])).toEqual(['Mari', 'Stefany']);
   });
 });

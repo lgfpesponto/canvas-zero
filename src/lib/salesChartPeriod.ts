@@ -3,6 +3,14 @@ export type SalesChartMode = 'dia_semana' | 'mes' | 'ano';
 const pad = (n: number) => String(n).padStart(2, '0');
 export const toIsoDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
+/** Produtos pré-marcados no filtro do gráfico de vendas do admin master. */
+export const DEFAULT_CHART_PRODUCTS = ['bota', 'bota_pronta_entrega'];
+
+/** Vendedores pré-marcados: todos exceto Estoque (que entra só quando marcado). */
+export function defaultChartVendedores(vendedores: string[]): string[] {
+  return vendedores.filter(v => v && v !== 'Estoque');
+}
+
 /** Últimos 12 meses: do 1º dia de 11 meses atrás até hoje (12 meses no gráfico). */
 export function last12MonthsRange(today = new Date()) {
   const start = new Date(today.getFullYear(), today.getMonth() - 11, 1);

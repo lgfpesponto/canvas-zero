@@ -23,7 +23,7 @@ import { LoadingValue } from '@/components/ui/LoadingValue';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Order } from '@/contexts/AuthContext';
 import { getOrderDeadlineInfo, FINAL_STAGES, isAlertOrder } from '@/lib/orderDeadline';
-import { last12MonthsRange, resolveSalesChartMode } from '@/lib/salesChartPeriod';
+import { last12MonthsRange, resolveSalesChartMode, DEFAULT_CHART_PRODUCTS, defaultChartVendedores } from '@/lib/salesChartPeriod';
 
 const fadeIn = {
   hidden: { opacity: 0, y: 20 },
@@ -39,7 +39,7 @@ const AdminDashboard = () => {
   const [customStart, setCustomStart] = useState(() => last12MonthsRange().start);
   const [customEnd, setCustomEnd] = useState(() => last12MonthsRange().end);
   const [receberVendedor, setReceberVendedor] = useState('todos');
-  const [chartProductFilter, setChartProductFilter] = useState<Set<string>>(new Set());
+  const [chartProductFilter, setChartProductFilter] = useState<Set<string>>(new Set(DEFAULT_CHART_PRODUCTS));
   const [chartVendedorFilter, setChartVendedorFilter] = useState<Set<string>>(new Set());
   const [prodProductFilter, setProdProductFilter] = useState<Set<string>>(new Set());
   const [prodVendedorFilter, setProdVendedorFilter] = useState<Set<string>>(new Set());
@@ -75,7 +75,9 @@ const AdminDashboard = () => {
     (async () => {
       const { data, error } = await supabase.rpc('get_vendedores_distinct' as any);
       if (error || !Array.isArray(data)) return;
-      setVendedores((data as string[]).filter(Boolean));
+      const lista = (data as string[]).filter(Boolean);
+      setVendedores(lista);
+      setChartVendedorFilter(new Set(defaultChartVendedores(lista)));
     })();
   }, []);
 
