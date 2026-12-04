@@ -560,6 +560,15 @@ Estas regras vivem no **código**, não no snapshot de `ficha_versoes`. Salvar u
 
 ## AD. Conserto de um pé — montagem
 
+### Atualização da ficha bota: vivo lateral e viés ponta cano
+
+- Vivo passa a se chamar **Vivo lateral**, mantendo suas seleções existentes e acrescentando **Vermelho**.
+- **Viés ponta cano** é seleção obrigatória, com Vermelho, Rosa, Bege, Café, Preto, Branco e Azul; variações são gerenciadas no editor da ficha e começam com adicional R$ 0.
+- A sugestão usa a cor do couro do cano: preto, malhado e todos os tons marrons (incluindo café/nescau/chocolate) → Preto; branco/off-white/cru → Branco; bege/areia → Bege; rosa → Rosa; vermelho/telha → Vermelho; azul/petróleo → Azul. Sem correspondência → Preto; a seleção manual prevalece.
+- Modelos rascunho sem viés válido precisam ser editados e salvos antes de preencher/comprar/gerar ficha. Rascunhos de pedidos incompletos continuam permitindo abrir a edição.
+- Os dois campos aparecem na descrição do pedido e no PDF de produção. Só o viés ausente dos snapshots de botas em estoque é pré-preenchido; nome, foto, SKU e seleções antigas não são alterados.
+- A mudança é salva numa nova versão ativa, preservando o histórico das versões anteriores.
+
 - Ao retornar uma bota das etapas finais (Baixa Montagem, Revisão, Expedição, Baixa Estoque, Baixa Site, Entregue, Conferido, Cobrado ou Pago) para Montagem/Montagem Ailton, os administradores podem selecionar **Conserto 1 pé**, ao lado de **Erro montagem**, com motivo opcional registrado no histórico.
 - Na baixa, o conserto cobra **50% da mão de obra do modelo**, não do preço de venda: R$ 19 → R$ 9,50; R$ 21 → R$ 10,50; R$ 23 → R$ 11,50, multiplicado pela quantidade do pedido.
 - Erro montagem continua sem nova cobrança; selecionar uma opção desmarca a outra. Montagem normal mantém o valor integral.

@@ -97,7 +97,7 @@ const DraftsPage = () => {
               const clienteName = draft.form?.cliente || draft.cliente || '';
               const isCinto = draft.id.startsWith('draft-belt-');
               const validity = (isCinto ? cintoValidity : botaValidity).get(draft.id);
-              const invalid = validity && !validity.valid;
+              const invalid = validity && !validity.valid && validity.removed.some(r => r.valor !== 'Selecione o Viés ponta cano');
               return (
                 <div key={draft.id} className="bg-card rounded-xl p-4 western-shadow flex items-center gap-4">
                   <FileText size={20} className="text-primary flex-shrink-0" />

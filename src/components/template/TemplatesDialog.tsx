@@ -111,8 +111,8 @@ function TemplateCard({
           <TooltipProvider delayDuration={100}>
             <Tooltip>
               <TooltipTrigger asChild>
-                <Badge variant="destructive" className="w-full justify-center gap-1 text-[10px] cursor-help">
-                  <AlertTriangle size={11} /> variação excluída, entre para editar
+                <Badge variant="destructive" className="w-full justify-center gap-1 text-[10px] cursor-help whitespace-normal text-center py-1">
+                  <AlertTriangle size={11} /> {validity?.removed.some(r => r.valor === 'Selecione o Viés ponta cano') ? 'Necessário editar: selecione o Viés ponta cano' : 'Variação excluída, entre para editar'}
                 </Badge>
               </TooltipTrigger>
               <TooltipContent side="top" className="max-w-xs whitespace-pre-line text-xs">
@@ -132,7 +132,7 @@ function TemplateCard({
             size="sm"
             onClick={onUse}
             disabled={invalid}
-            title={invalid ? 'Variação excluída — clique em Editar para corrigir' : undefined}
+            title={invalid ? 'Abra Editar para corrigir os campos da ficha' : undefined}
             className="flex-1"
           >
             Preencher
@@ -236,6 +236,10 @@ export function TemplatesDialog({
           const t = templates.find(tt => tt.id === id);
           if (t) {
             e.preventDefault();
+            if (validityById?.get(t.id)?.valid === false) {
+              toast.error('Edite os campos pendentes do modelo antes de preencher.');
+              return;
+            }
             onUse(t);
             toast.success(`Modelo "${t.nome}" carregado via scanner`);
           }
@@ -249,7 +253,7 @@ export function TemplatesDialog({
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [open, templates, onUse]);
+  }, [open, templates, onUse, validityById]);
 
   const bulkTemplates = templates.filter(t => selectedIds.includes(t.id));
   const showPager = filtered.length > PAGE_SIZE;
@@ -346,7 +350,7 @@ export function TemplatesDialog({
             </span>
             <div className="flex gap-2">
               <Button size="sm" variant="ghost" onClick={onClearSelection}>Limpar</Button>
-              <Button size="sm" onClick={() => onSendMany(bulkTemplates)}>
+              <Button size="sm" disabled={bulkTemplates.some(t => validityById?.get(t.id)?.valid === false)} onClick={() => onSendMany(bulkTemplates)}>
                 <Send size={14} className="mr-1" /> Enviar
               </Button>
             </div>

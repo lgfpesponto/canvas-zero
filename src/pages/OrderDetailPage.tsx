@@ -290,7 +290,8 @@ const OrderDetailPage = () => {
       itens: filterPairs([
         ['Cor da Linha', order.corLinha],
         ['Cor Borrachinha', order.corBorrachinha],
-        ['Cor do Vivo', order.corVivo],
+        ['Vivo lateral', order.corVivo],
+        ['Viés ponta cano', order.viesPontaCano],
       ]),
     },
     {
@@ -409,6 +410,8 @@ const OrderDetailPage = () => {
 
   // Build price breakdown list
   const priceItems: [string, number][] = [];
+  const viesPreco = order.viesPontaCano ? findFichaPrice(order.viesPontaCano, 'vies_ponta_cano') ?? 0 : 0;
+  if (viesPreco) priceItems.push(['Viés ponta cano: ' + order.viesPontaCano, viesPreco]);
   const modeloP = findFichaPrice(order.modelo || '', 'modelo') ?? MODELOS.find(m => m.label === order.modelo)?.preco;
   if (modeloP) priceItems.push(['Modelo: ' + order.modelo, modeloP]);
   if (order.sobMedida) priceItems.push(['Sob Medida', SOB_MEDIDA_PRECO]);

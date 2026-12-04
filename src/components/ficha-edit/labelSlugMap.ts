@@ -56,6 +56,8 @@ const BOTA_MAP: Record<string, string> = {
   'cor da linha': 'cor_linha',
   'cor da borrachinha': 'cor_borrachinha',
   'cor do vivo': 'cor_vivo',
+  'vivo lateral': 'cor_vivo',
+  'viés ponta cano': 'vies_ponta_cano',
   // Metais
   'área do metal': 'area_metal',
   'area do metal': 'area_metal',

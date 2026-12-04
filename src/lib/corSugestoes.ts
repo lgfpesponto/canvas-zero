@@ -52,6 +52,21 @@ export function sugerirCorVivo(corCouro: string): string | null {
 /** Segunda sugestão do vivo (branco) quando a primeira é preto. */
 export const SEGUNDA_SUGESTAO_VIVO = 'Branco';
 
+export const CORES_VIES_PONTA_CANO = ['Vermelho', 'Rosa', 'Bege', 'Café', 'Preto', 'Branco', 'Azul'];
+
+/** Viés acompanha o couro do cano; tons marrons usam Preto. */
+export function sugerirViesPontaCano(corCouro: string): string | null {
+  if (!corCouro) return null;
+  if (has(corCouro, 'preto', 'preta', 'malhado', 'marrom', 'nescau', 'chocolate', 'cafe',
+    'caramelo', 'whisky', 'tabaco', 'cappuccino', 'castor', 'havana', 'pinhao', 'mustang', 'brasileiro', 'americano')) return 'Preto';
+  if (has(corCouro, 'off white', 'branco', 'branca', 'cru')) return 'Branco';
+  if (has(corCouro, 'bege', 'areia')) return 'Bege';
+  if (has(corCouro, 'rosa')) return 'Rosa';
+  if (has(corCouro, 'vermelh', 'telha')) return 'Vermelho';
+  if (has(corCouro, 'azul', 'petroleo')) return 'Azul';
+  return 'Preto';
+}
+
 type Opt = string | { label: string; preco?: number };
 
 /**

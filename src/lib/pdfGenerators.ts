@@ -349,7 +349,8 @@ export async function generateProductionSheetPDF(ordersToExport: any[], meta?: {
     const pespontoFields: CatField[] = [];
     if (order.corLinha) pespontoFields.push({ label: 'Linha:', value: order.corLinha.toLowerCase() });
     if (order.corBorrachinha) pespontoFields.push({ label: 'Borrachinha:', value: order.corBorrachinha.toLowerCase() });
-    if (order.corVivo) pespontoFields.push({ label: 'Vivo:', value: order.corVivo.toLowerCase() });
+    if (order.corVivo) pespontoFields.push({ label: 'Vivo lateral:', value: order.corVivo.toLowerCase() });
+    if (order.viesPontaCano) pespontoFields.push({ label: 'Viés ponta cano:', value: order.viesPontaCano.toLowerCase() });
     if (pespontoFields.length) categories.push({ title: 'PESPONTO', fields: pespontoFields });
 
     // SOLADOS

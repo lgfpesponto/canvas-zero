@@ -27,6 +27,7 @@ import {
   getSoladosForModelo, getBicosForModeloSolado, getCorSolaOptions, getCorSolaPrecoContextual, getCorViraOptions, getForma,
   HIDE_PESPONTO_EXTRAS,
 } from '@/lib/orderFieldsConfig';
+import { sugerirViesPontaCano, ordenarComSugestao } from '@/lib/corSugestoes';
 import { getDynamicUnitPrice } from '@/lib/dynamicUnitPrice';
 
 const cls = {
@@ -188,6 +189,7 @@ const EditOrderPage = () => {
   const [corLinha, setCorLinha] = useState('');
   const [corBorrachinha, setCorBorrachinha] = useState('');
   const [corVivo, setCorVivo] = useState('');
+  const [viesPontaCano, setViesPontaCano] = useState('');
   const [areaMetal, setAreaMetal] = useState('');
   const [tipoMetal, setTipoMetal] = useState<string[]>([]);
   const [corMetal, setCorMetal] = useState('');
@@ -331,6 +333,7 @@ const EditOrderPage = () => {
     setCorLinha(order.corLinha || '');
     setCorBorrachinha(order.corBorrachinha || '');
     setCorVivo(order.corVivo || '');
+    setViesPontaCano(order.viesPontaCano || '');
     setAreaMetal(order.metais || '');
     setTipoMetal(tipoMetalRaw.filter(t => !t.startsWith('Bola Grande')));
     setCorMetal(order.corMetal || '');
@@ -487,7 +490,7 @@ const EditOrderPage = () => {
   const carimboPreco = CARIMBO.find(c => c.label === carimbo)?.preco || 0;
   const hasAnyLaser = laserCano.length > 0 || laserGaspea.length > 0 || laserTaloneira.length > 0;
 
-  const total = modeloPreco + (sobMedida ? SOB_MEDIDA_PRECO : 0) + acessoriosPreco + couroPreco + bordadoPreco
+  const total = modeloPreco + (findFichaPrice(viesPontaCano, 'vies_ponta_cano') ?? 0) + (sobMedida ? SOB_MEDIDA_PRECO : 0) + acessoriosPreco + couroPreco + bordadoPreco
     + (nomeBordado ? NOME_BORDADO_PRECO : 0) + totalLaserPreco + (pintura ? getDynamicUnitPrice('pintura', PINTURA_PRECO) : 0)
     + (estampa ? getDynamicUnitPrice('estampa', ESTAMPA_PRECO) : 0) + desenvPreco + areaMetalPreco + strassPreco + bolaGrandePreco + cruzMetalPrecoTotal + bridaoMetalPrecoTotal + cavaloMetalPrecoTotal
     + (trice ? getDynamicUnitPrice('trice', TRICE_PRECO) : 0) + (tiras ? getDynamicUnitPrice('tiras', TIRAS_PRECO) : 0) + soladoPreco + corSolaPreco + corViraPreco
@@ -500,6 +503,9 @@ const EditOrderPage = () => {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    if (!getByCustomCategory('vies_ponta_cano').some(v => v.label === viesPontaCano)) {
+      toast.error('Selecione o Viés ponta cano antes de salvar.'); return;
+    }
     if (!modelo) {
       toast.error('Selecione o modelo da bota antes de continuar.');
       return;
@@ -547,7 +553,7 @@ const EditOrderPage = () => {
       strassQtd: strass ? strassQtd : 0, cruzMetalQtd: cruzMetal ? cruzMetalQtd : 0,
       bridaoMetalQtd: bridaoMetal ? bridaoMetalQtd : 0,
       acessorios: acessorios.join(', '), desenvolvimento, observacao,
-      corVira, corVivo, corSola,
+      corVira, corVivo, viesPontaCano, corSola,
       forma: getForma(modelo, formatoBico),
       costuraAtras: costuraAtras ? 'Sim' : '', carimbo, carimboDesc,
       adicionalDesc, adicionalValor: adicionalValor > 0 ? adicionalValor : 0,
@@ -662,12 +668,14 @@ const EditOrderPage = () => {
           </Section>
 
           <Section title="Pesponto">
-            <div className={`grid gap-4 ${HIDE_PESPONTO_EXTRAS.includes(modelo) ? 'sm:grid-cols-1' : 'sm:grid-cols-3'}`}>
+            <div className={`grid gap-4 ${HIDE_PESPONTO_EXTRAS.includes(modelo) ? 'sm:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-4'}`}>
               <SelectField label="Cor da Linha" value={corLinha} onChange={setCorLinha} options={COR_LINHA} />
+              <SelectField label="Viés ponta cano" value={viesPontaCano} onChange={setViesPontaCano}
+                options={ordenarComSugestao(getByCustomCategory('vies_ponta_cano'), [sugerirViesPontaCano(corCouroCano)])} />
               {!HIDE_PESPONTO_EXTRAS.includes(modelo) && (
                 <>
                   <SelectField label="Cor da Borrachinha" value={corBorrachinha} onChange={setCorBorrachinha} options={COR_BORRACHINHA} />
-                  <SelectField label="Cor do Vivo" value={corVivo} onChange={setCorVivo} options={COR_VIVO} />
+                  <SelectField label="Vivo lateral" value={corVivo} onChange={setCorVivo} options={fichaLoading ? COR_VIVO : getByCustomCategory('cor_vivo')} />
                 </>
               )}
             </div>

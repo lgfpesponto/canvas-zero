@@ -94,6 +94,7 @@ export function buildBotaComposicao(
   const pushFixed = (label: string, valor: number) => {
     if (valor > 0) linhas.push({ label, valor });
   };
+  if (snap.vies_ponta_cano) push('Viés ponta cano: ' + snap.vies_ponta_cano, findFichaPrice(snap.vies_ponta_cano, 'vies_ponta_cano'));
 
   const modelo = snap.modelo as string | undefined;
   const solado = snap.solado as string | undefined;

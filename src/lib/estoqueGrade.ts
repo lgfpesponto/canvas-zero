@@ -1,4 +1,5 @@
 import type { Json } from '@/integrations/supabase/types';
+import { sugerirViesPontaCano } from './corSugestoes';
 
 export interface ProdutoReposicao {
   id: string;
@@ -75,6 +76,7 @@ export function fichaEstoqueParaFormulario(snapshot: Record<string, unknown>): R
   fd.areaMetal = texto(snapshot.metais);
   fd.nomeBordadoDesc = texto(snapshot.nome_bordado_desc || snapshot.personalizacao_nome);
   fd.nomeBordado = String(!!fd.nomeBordadoDesc);
+  if (!fd.viesPontaCano) fd.viesPontaCano = sugerirViesPontaCano(fd.corCouroCano) || 'Preto';
   for (const k of ['strass', 'cruzMetal', 'bridaoMetal', 'bolaGrande']) fd[k] = String(Number(fd[`${k}Qtd`]) > 0);
   for (const k of ['bordadoCano', 'bordadoGaspea', 'bordadoTaloneira', 'laserCano', 'laserGaspea', 'laserTaloneira', 'tipoMetal', 'acessorios']) fd[k] = (fd[k] || '').split(/,\s*|\|\|/).filter(Boolean).join('||');
   return fd;

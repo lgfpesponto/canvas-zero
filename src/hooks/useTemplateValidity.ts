@@ -15,12 +15,13 @@ function useFichaValidation(tipoSlug: Tipo | null) {
     enabled: !!tipoSlug,
     staleTime: 30_000,
     queryFn: async () => {
+      if (!tipoSlug) return { campos: [], variacoes: [] };
       const { data: tipo } = await supabase
-        .from('ficha_tipos').select('id').eq('slug', tipoSlug!).maybeSingle();
+        .from('ficha_tipos').select('id').eq('slug', tipoSlug).maybeSingle();
       if (!tipo) return { campos: [], variacoes: [] };
       const [{ data: campos }, { data: variacoes }] = await Promise.all([
         supabase.from('ficha_campos').select('id, slug, nome').eq('ficha_tipo_id', tipo.id),
-        supabase.from('ficha_variacoes').select('id, campo_id, nome'),
+        supabase.from('ficha_variacoes').select('id, campo_id, nome').eq('ativo', true),
       ]);
       // Filtra apenas variações dos campos deste tipo
       const campoIds = new Set((campos || []).map(c => c.id));

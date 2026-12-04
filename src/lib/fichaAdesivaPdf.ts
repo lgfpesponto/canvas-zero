@@ -86,7 +86,8 @@ function bootPesponto(order: Order): string[] {
   return [
     order.corLinha ? `Linha: ${order.corLinha}` : '',
     order.corBorrachinha ? `Borrachinha: ${order.corBorrachinha}` : '',
-    order.corVivo ? `Vivo: ${order.corVivo}` : '',
+    order.corVivo ? `Vivo lateral: ${order.corVivo}` : '',
+    order.viesPontaCano ? `Viés ponta cano: ${order.viesPontaCano}` : '',
   ].filter(Boolean);
 }
 

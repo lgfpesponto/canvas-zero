@@ -106,8 +106,8 @@ function TemplateCard({ modelo, validity, onComprar, onVisualizar }: { modelo: M
           <TooltipProvider delayDuration={100}>
             <Tooltip>
               <TooltipTrigger asChild>
-                <Badge variant="destructive" className="w-full justify-center gap-1 text-[10px] cursor-help">
-                  <AlertTriangle size={11} /> variação excluída, entre para editar
+                <Badge variant="destructive" className="w-full justify-center gap-1 text-[10px] cursor-help whitespace-normal text-center py-1">
+                  <AlertTriangle size={11} /> {validity?.removed.some(r => r.valor === 'Selecione o Viés ponta cano') ? 'Necessário editar: selecione o Viés ponta cano' : 'Variação excluída, entre para editar'}
                 </Badge>
               </TooltipTrigger>
               <TooltipContent side="top" className="max-w-xs whitespace-pre-line text-xs">

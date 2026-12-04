@@ -1,5 +1,7 @@
 # Project architecture decisions
 
+- Boot trim keeps `cor_vivo` as the lateral-piping key and stores top-shaft binding in `vies_ponta_cano`; active database variations drive selectors and template validation, and stock snapshots inherit the field, so versions preserve existing selections without duplicating metadata.
+
 - Stock replenishment reuses `estoque_produtos.ficha_snapshot` through `estoqueGrade` and explicit confirmation; existing product metadata is read-only in replenishment and stock-entry orders, while `EstoqueProdutoConfigButton` uses the existing stock-edit RPC to edit the catalog without changing production specifications.
 - Stock batches store a shared grade ID in order details; only orders created with that ID can be bulk-edited, so products registered before it stay untouched.
 

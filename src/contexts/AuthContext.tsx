@@ -149,6 +149,7 @@ export interface Order {
   carimbo?: string;
   carimboDesc?: string;
   corVivo?: string;
+  viesPontaCano?: string;
   adicionalDesc?: string;
   adicionalValor?: number;
   desconto?: number;

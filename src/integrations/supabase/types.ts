@@ -2423,6 +2423,7 @@ export type Database = {
           trisce: string
           user_id: string
           vendedor: string
+          vies_ponta_cano: string | null
         }
         ComputedFields: never
         Insert: {
@@ -2545,6 +2546,7 @@ export type Database = {
           trisce?: string
           user_id: string
           vendedor?: string
+          vies_ponta_cano?: string | null
         }
         Update: {
           acessorios?: string
@@ -2666,6 +2668,7 @@ export type Database = {
           trisce?: string
           user_id?: string
           vendedor?: string
+          vies_ponta_cano?: string | null
         }
         Relationships: [
           {
@@ -3639,6 +3642,7 @@ export type Database = {
           trisce: string
           user_id: string
           vendedor: string
+          vies_ponta_cano: string | null
         }[]
         SetofOptions: {
           from: "*"

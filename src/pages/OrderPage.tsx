@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { TrocaDevolucaoBanner } from '@/components/fiscal/TrocaDevolucaoBanner';
 import { useAuth, formatBrasiliaDate, formatBrasiliaTime, lastAddOrderErrorMessage } from '@/contexts/AuthContext';
 import { useAutoOrderNumero, garantirPrefixo } from '@/hooks/useAutoOrderNumero';
@@ -23,7 +23,7 @@ import { TemplatesDialog } from '@/components/template/TemplatesDialog';
 import { useTemplatesValidity } from '@/hooks/useTemplateValidity';
 import { focusNextFrom, abrirSelectNativo } from '@/lib/fichaNav';
 import { useFichaKeyboardNav } from '@/hooks/useFichaKeyboardNav';
-import { sugerirCorLinha, sugerirCorBorrachinha, sugerirCorVivo, ordenarComSugestao, ehSugerida, SEGUNDA_SUGESTAO_VIVO } from '@/lib/corSugestoes';
+import { sugerirCorLinha, sugerirCorBorrachinha, sugerirCorVivo, ordenarComSugestao, ehSugerida, SEGUNDA_SUGESTAO_VIVO, sugerirViesPontaCano } from '@/lib/corSugestoes';
 import FichaAtalhosLista from '@/components/ficha/FichaAtalhosPanel';
 import FichaCategoriaMenu from '@/components/ficha/FichaCategoriaMenu';
 
@@ -605,6 +605,9 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
   const [corLinha, setCorLinha] = useState(df.corLinha || '');
   const [corBorrachinha, setCorBorrachinha] = useState(df.corBorrachinha || '');
   const [corVivo, setCorVivo] = useState(df.corVivo || '');
+  const [viesPontaCano, setViesPontaCano] = useState(df.viesPontaCano || '');
+  const viesOptions = useMemo(() => fichaItems.filter(v => v.categoria_slug === 'vies_ponta_cano').map(v => v.nome), [fichaItems]);
+  const vivoOptions = useMemo(() => fichaLoading ? COR_VIVO : fichaItems.filter(v => v.categoria_slug === 'cor_vivo').map(v => v.nome), [fichaItems, fichaLoading]);
 
   // metais
   const [areaMetal, setAreaMetal] = useState(df.areaMetal || '');
@@ -771,7 +774,7 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
     laserOutroCanoText, laserOutroGaspeaText, laserOutroTaloneiraText,
     pintura: String(pintura), pinturaDesc,
     estampa: String(estampa), estampaDesc,
-    corLinha, corBorrachinha, corVivo,
+    corLinha, corBorrachinha, corVivo, viesPontaCano,
     areaMetal, tipoMetal: tipoMetal.join('||'), corMetal,
     strass: String(strass), strassQtd: String(strassQtd),
     bolaGrande: String(bolaGrande), bolaGrandeQtd: String(bolaGrandeQtd),
@@ -790,7 +793,7 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
     recorteCano, corRecorteCano,
     recorteGaspea, corRecorteGaspea,
     recorteTaloneira, corRecorteTaloneira,
-  }), [modelo, sobMedidaDesc, acessorios, tipoCouroCano, corCouroCano, tipoCouroGaspea, corCouroGaspea, tipoCouroTaloneira, corCouroTaloneira, desenvolvimento, desenvBordado, desenvBordadoDesc, desenvLaser, desenvLaserDesc, desenvEstampa, desenvEstampaDesc, bordadoCano, corBordadoCano, bordadoGaspea, corBordadoGaspea, bordadoTaloneira, corBordadoTaloneira, bordadoVariadoDescCano, bordadoVariadoDescGaspea, bordadoVariadoDescTaloneira, nomeBordado, nomeBordadoDesc, laserCano, corGlitterCano, laserGaspea, corGlitterGaspea, laserTaloneira, corGlitterTaloneira, laserOutroCanoText, laserOutroGaspeaText, laserOutroTaloneiraText, pintura, pinturaDesc, estampa, estampaDesc, corLinha, corBorrachinha, corVivo, areaMetal, tipoMetal, corMetal, strass, strassQtd, bolaGrande, bolaGrandeQtd, cruzMetal, cruzMetalQtd, bridaoMetal, bridaoMetalQtd, cavaloMetal, cavaloMetalQtd, trice, triceDesc, tiras, tirasDesc, franja, franjaCouro, franjaCor, corrente, correnteCor, corBordadoLaserCano, corBordadoLaserGaspea, corBordadoLaserTaloneira, solado, formatoBico, corSola, corVira, costuraAtras, carimbo, carimboDesc, adicionalDesc, adicionalValor, observacao, sobMedida, recorteCano, corRecorteCano, recorteGaspea, corRecorteGaspea, recorteTaloneira, corRecorteTaloneira]);
+  }), [modelo, sobMedidaDesc, acessorios, tipoCouroCano, corCouroCano, tipoCouroGaspea, corCouroGaspea, tipoCouroTaloneira, corCouroTaloneira, desenvolvimento, desenvBordado, desenvBordadoDesc, desenvLaser, desenvLaserDesc, desenvEstampa, desenvEstampaDesc, bordadoCano, corBordadoCano, bordadoGaspea, corBordadoGaspea, bordadoTaloneira, corBordadoTaloneira, bordadoVariadoDescCano, bordadoVariadoDescGaspea, bordadoVariadoDescTaloneira, nomeBordado, nomeBordadoDesc, laserCano, corGlitterCano, laserGaspea, corGlitterGaspea, laserTaloneira, corGlitterTaloneira, laserOutroCanoText, laserOutroGaspeaText, laserOutroTaloneiraText, pintura, pinturaDesc, estampa, estampaDesc, corLinha, corBorrachinha, corVivo, viesPontaCano, areaMetal, tipoMetal, corMetal, strass, strassQtd, bolaGrande, bolaGrandeQtd, cruzMetal, cruzMetalQtd, bridaoMetal, bridaoMetalQtd, cavaloMetal, cavaloMetalQtd, trice, triceDesc, tiras, tirasDesc, franja, franjaCouro, franjaCor, corrente, correnteCor, corBordadoLaserCano, corBordadoLaserGaspea, corBordadoLaserTaloneira, solado, formatoBico, corSola, corVira, costuraAtras, carimbo, carimboDesc, adicionalDesc, adicionalValor, observacao, sobMedida, recorteCano, corRecorteCano, recorteGaspea, corRecorteGaspea, recorteTaloneira, corRecorteTaloneira]);
 
   // Populate all form fields from template data
   const populateFormFromTemplate = useCallback((fd: Record<string, string>) => {
@@ -841,6 +844,7 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
     setCorLinha(fd.corLinha || '');
     setCorBorrachinha(fd.corBorrachinha || '');
     setCorVivo(fd.corVivo || '');
+    setViesPontaCano(fd.viesPontaCano || '');
     setAreaMetal(fd.areaMetal || '');
     setTipoMetal(fd.tipoMetal ? fd.tipoMetal.split('||').filter((x: string) => !x.startsWith('Bola Grande')) : []);
     setCorMetal(fd.corMetal || '');
@@ -905,6 +909,7 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
   // Template handlers using hook
   const handleSaveTemplate = async () => {
     if (!user) return;
+    if (!viesOptions.includes(viesPontaCano)) { toast.error('Selecione o Viés ponta cano antes de salvar o modelo.'); return; }
     const success = await tmpl.saveTemplate(user.id, buildFormData(), 'bota');
     if (success) {
       setMode('order');
@@ -914,6 +919,7 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
 
   const handleUpdateTemplate = async () => {
     if (!user) return;
+    if (!viesOptions.includes(viesPontaCano)) { toast.error('Selecione o Viés ponta cano antes de salvar o modelo.'); return; }
     const success = await tmpl.updateTemplate(buildFormData());
     if (success) {
       setMode('order');
@@ -1029,7 +1035,8 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
     checkSingle('tipoCouroTaloneira', 'Couro Taloneira', TIPOS_COURO as string[]);
     checkSingle('corLinha', 'Cor da Linha', COR_LINHA as string[]);
     checkSingle('corBorrachinha', 'Cor da Borrachinha', COR_BORRACHINHA as string[]);
-    checkSingle('corVivo', 'Cor do Vivo', COR_VIVO as string[]);
+    checkSingle('corVivo', 'Vivo lateral', vivoOptions as string[]);
+    checkSingle('viesPontaCano', 'Viés ponta cano', viesOptions);
     checkSingle('desenvolvimento', 'Desenvolvimento', DESENVOLVIMENTO.map(d => d.label));
     checkSingle('areaMetal', 'Área do Metal', AREA_METAL.map(a => a.label));
     checkSingle('corMetal', 'Cor do Metal', COR_METAL);
@@ -1049,7 +1056,7 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
     checkMulti('acessorios', 'Acessórios', ACESSORIOS.map(a => a.label));
 
     return { cleanedData: cleaned, warnings };
-  }, [mergedBordadoCano, mergedBordadoGaspea, mergedBordadoTaloneira, mergedLaserCano, mergedLaserGaspea, mergedLaserTaloneira]);
+  }, [mergedBordadoCano, mergedBordadoGaspea, mergedBordadoTaloneira, mergedLaserCano, mergedLaserGaspea, mergedLaserTaloneira, vivoOptions, viesOptions]);
 
   const validateAndPopulateTemplate = (fd: Record<string, string>) => {
     const { cleanedData, warnings } = validateFormData(fd);
@@ -1140,6 +1147,9 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
         sku: (tmplRow as any).sku,
         tamanhosSkus: Array.isArray((tmplRow as any).tamanhos_skus) ? (tmplRow as any).tamanhos_skus : [],
       };
+      if (!viesOptions.includes(String((tmplRow.form_data as any)?.viesPontaCano || ''))) {
+        toast.error('Edite o modelo rascunho e selecione o Viés ponta cano antes de gerar a ficha.'); return;
+      }
       validateAndPopulateTemplate({ ...(tmplRow.form_data as any) });
       // Override com dados do pedido Bagy
       if (bagyPrefill.numero) setNumeroPedido(bagyPrefill.numero);
@@ -1198,6 +1208,9 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
         sku: (tmplRow as any).sku,
         tamanhosSkus: Array.isArray((tmplRow as any).tamanhos_skus) ? (tmplRow as any).tamanhos_skus : [],
       };
+      if (!viesOptions.includes(String((tmplRow.form_data as any)?.viesPontaCano || ''))) {
+        toast.error('Edite o modelo rascunho e selecione o Viés ponta cano antes de comprar.'); return;
+      }
       validateAndPopulateTemplate({ ...((tmplRow as any).form_data || {}) });
       if ((tmplRow as any).genero) setGenero((tmplRow as any).genero);
       if ((tmplRow as any).foto_url) setFotoUrl((tmplRow as any).foto_url);
@@ -1225,6 +1238,9 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
   const handleUseTemplate = (
     template: { nome: string; form_data: Record<string, string>; sku?: string | null; genero?: string | null; foto_url?: string | null; tamanhos_skus?: { tamanho: string; sku: string }[] | null },
   ) => {
+    if (!viesOptions.includes(template.form_data.viesPontaCano)) {
+      toast.error('Edite o modelo e selecione o Viés ponta cano antes de preencher.'); return;
+    }
     tmpl.setShowTemplates(false);
     appliedTemplateRef.current = {
       nome: template.nome,
@@ -1417,7 +1433,8 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
 
   const hasAnyLaser = laserCano.length > 0 || laserGaspea.length > 0 || laserTaloneira.length > 0;
 
-  const total = modeloPreco
+  const viesPreco = viesPontaCano ? findPrice(viesPontaCano, 'vies_ponta_cano', []) : 0;
+  const total = modeloPreco + viesPreco
     + (sobMedida ? SOB_MEDIDA_PRECO : 0)
     + acessoriosPreco + couroPreco + bordadoPreco
     + (nomeBordado ? NOME_BORDADO_PRECO : 0)
@@ -1468,9 +1485,10 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
       [tipoCouroTaloneira, 'Tipo do Couro da Taloneira'],
       [corCouroTaloneira, 'Cor do Couro da Taloneira'],
       [corLinha, 'Cor da Linha'],
+      [viesPontaCano, 'Viés ponta cano'],
       ...(!HIDE_PESPONTO_EXTRAS.includes(modelo) ? [
         [corBorrachinha, 'Cor da Borrachinha'] as [string, string],
-        [corVivo, 'Cor do Vivo'] as [string, string],
+        [corVivo, 'Vivo lateral'] as [string, string],
       ] : []),
       [solado, 'Tipo do Solado'],
       [formatoBico, 'Formato do Bico'],
@@ -1574,7 +1592,7 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
     bridaoMetalQtd: bridaoMetal ? bridaoMetalQtd : 0,
     acessorios: acessorios.join(', '),
     desenvolvimento, observacao,
-    corVira, corVivo, corSola,
+    corVira, corVivo, viesPontaCano, corSola,
     forma: getForma(modelo, formatoBico),
     costuraAtras: costuraAtras ? 'Sim' : '',
     carimbo, carimboDesc,
@@ -1630,7 +1648,7 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
     setLaserOutroCanoText(''); setLaserOutroGaspeaText(''); setLaserOutroTaloneiraText('');
     setPintura(false); setPinturaDesc('');
     setEstampa(false); setEstampaDesc('');
-    setCorLinha(''); setCorBorrachinha(''); setCorVivo('');
+    setCorLinha(''); setCorBorrachinha(''); setCorVivo(''); setViesPontaCano('');
     setAreaMetal(''); setTipoMetal([]); setCorMetal('');
     setStrass(false); setStrassQtd(0);
     setBolaGrande(false); setBolaGrandeQtd(0);
@@ -1807,6 +1825,7 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
               cor_linha: (orderData as any).corLinha || null,
               cor_borrachinha: (orderData as any).corBorrachinha || null,
               cor_vivo: (orderData as any).corVivo || null,
+              vies_ponta_cano: orderData.viesPontaCano || null,
               forma: (orderData as any).forma || null,
               carimbo: (orderData as any).carimbo || null,
               carimbo_desc: (orderData as any).carimboDesc || null,
@@ -1925,7 +1944,7 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
       laserOutroCanoText, laserOutroGaspeaText, laserOutroTaloneiraText,
       pintura: String(pintura), pinturaDesc,
       estampa: String(estampa), estampaDesc,
-      corLinha, corBorrachinha, corVivo,
+      corLinha, corBorrachinha, corVivo, viesPontaCano,
       areaMetal, tipoMetal: [...tipoMetal, ...(bolaGrande ? [`Bola Grande:${bolaGrandeQtd}`] : [])].join('||'), corMetal,
       strass: String(strass), strassQtd: String(strassQtd),
       bolaGrande: String(bolaGrande), bolaGrandeQtd: String(bolaGrandeQtd),
@@ -2002,6 +2021,7 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
       const p = findPrice(recorteTaloneira, 'recorte_taloneira', []);
       if (p) items.push(['Recorte Taloneira: ' + recorteTaloneira, p]);
     }
+    if (viesPreco) items.push(['Viés ponta cano: ' + viesPontaCano, viesPreco]);
     if (pintura) items.push(['Pintura', getDynamicUnitPrice('pintura', PINTURA_PRECO)]);
     if (desenvLaser) items.push([`Desenvolvimento Laser${desenvLaserDesc ? ': ' + desenvLaserDesc : ''}`, 100]);
     if (estampa) items.push(['Estampa', getDynamicUnitPrice('estampa', ESTAMPA_PRECO)]);
@@ -2095,9 +2115,10 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
       categoria: 'Pesponto',
       itens: filterRows([
         ['Cor da Linha', corLinha],
+        ['Viés ponta cano', viesPontaCano],
         ...(!HIDE_PESPONTO_EXTRAS.includes(modelo) ? [
           ['Cor Borrachinha', corBorrachinha] as [string, string],
-          ['Cor do Vivo', corVivo] as [string, string],
+          ['Vivo lateral', corVivo] as [string, string],
         ] : []),
       ]),
     },
@@ -2594,7 +2615,7 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
 
           {/* PESPONTO */}
           <Section title="Pesponto" id="ficha-pesponto">
-            <div className={`grid gap-4 ${HIDE_PESPONTO_EXTRAS.includes(modelo) ? 'sm:grid-cols-1' : 'sm:grid-cols-3'}`}>
+            <div className={`grid gap-4 ${HIDE_PESPONTO_EXTRAS.includes(modelo) ? 'sm:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-4'}`}>
               <SelectField
                 label="Cor da Linha"
                 value={corLinha}
@@ -2603,6 +2624,9 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
                 sugerida={sugerirCorLinha(corCouroCano)}
                 required
               />
+              <SelectField label="Viés ponta cano" value={viesPontaCano} onChange={setViesPontaCano}
+                options={ordenarComSugestao(viesOptions, [sugerirViesPontaCano(corCouroCano)])}
+                sugerida={sugerirViesPontaCano(corCouroCano)} required />
               {!HIDE_PESPONTO_EXTRAS.includes(modelo) && (
                 <>
                   <SelectField
@@ -2614,10 +2638,10 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
                     required
                   />
                   <SelectField
-                    label="Cor do Vivo"
+                    label="Vivo lateral"
                     value={corVivo}
                     onChange={setCorVivo}
-                    options={ordenarComSugestao(mergeFieldOptions('cor_vivo', COR_VIVO as string[]), [sugerirCorVivo(corCouroCano), SEGUNDA_SUGESTAO_VIVO])}
+                    options={ordenarComSugestao(vivoOptions, [sugerirCorVivo(corCouroCano), SEGUNDA_SUGESTAO_VIVO])}
                     sugerida={sugerirCorVivo(corCouroCano)}
                     required
                   />

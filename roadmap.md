@@ -33,7 +33,8 @@
 - [x] 23 testes de cobrança/retorno passaram; PDF real gerado com duas vias e total conferido, sem alterar pedidos
 - [ ] Conferir retorno e baixa com login real — bloqueado: sessão autenticada indisponível no Supabase externo
 
-- [ ] Ficha bota: Vivo lateral + Vermelho e Viés ponta cano; nova versão
-- [ ] Recomendar Preto para couro preto/malhado/marrom; descrição e PDF
-- [ ] Bloquear modelos sem viés e completar snapshots de estoque sem alterar nome/foto/SKU
-- [ ] Testar persistência, recomendações, preço e impressão
+- [x] Ficha bota: Vivo lateral + Vermelho e Viés ponta cano; versão 27 ativa
+- [x] Recomendar Preto para couro preto/malhado/marrom; descrição e PDF A5 conferido
+- [x] Bloquear modelos sem viés (inclusive scanner) e completar 379 snapshots de estoque sem alterar nome/foto/SKU
+- [x] 42 testes passaram: persistência, recomendações, preço, modelos e reposição; PDF gerado e conferido
+- [ ] Conferir nova ficha e edição de modelos com login real — bloqueado: sessão indisponível no Supabase externo

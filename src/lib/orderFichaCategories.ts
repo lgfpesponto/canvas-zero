@@ -51,7 +51,8 @@ export function buildBootFichaCategories(order: any, opts?: { showCliente?: bool
   const pesp: FichaField[] = [];
   if (order.corLinha) pesp.push({ label: 'Linha:', value: lower(order.corLinha), variationNames: [order.corLinha] });
   if (order.corBorrachinha) pesp.push({ label: 'Borrachinha:', value: lower(order.corBorrachinha), variationNames: [order.corBorrachinha] });
-  if (order.corVivo) pesp.push({ label: 'Vivo:', value: lower(order.corVivo), variationNames: [order.corVivo] });
+  if (order.corVivo) pesp.push({ label: 'Vivo lateral:', value: lower(order.corVivo), variationNames: [order.corVivo] });
+  if (order.viesPontaCano) pesp.push({ label: 'Viés ponta cano:', value: lower(order.viesPontaCano), variationNames: [order.viesPontaCano] });
   if (pesp.length) categories.push({ title: 'PESPONTO', fields: pesp });
 
   // SOLADOS

@@ -31,6 +31,8 @@ const CATEGORY_MAP: Record<string, string> = {
   'cor_sola': 'cor_sola',
   'cor_vira': 'cor_vira',
   'formato_bico': 'formato_bico',
+  'cor_vivo': 'cor_vivo',
+  'vies_ponta_cano': 'vies_ponta_cano',
 };
 
 export function useFichaVariacoesLookup() {

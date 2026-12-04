@@ -49,6 +49,7 @@ export function recomputeSubtotal(
 
   const items: number[] = [];
   const push = (v: number | undefined | null) => { if (v && v > 0) items.push(v); };
+  if (order.viesPontaCano) push(findFichaPrice(order.viesPontaCano, 'vies_ponta_cano'));
 
   push(findFichaPrice(order.modelo || '', 'modelo') ?? MODELOS.find(m => m.label === order.modelo)?.preco);
   if (order.sobMedida) items.push(SOB_MEDIDA_PRECO);

@@ -39,10 +39,14 @@ export function findRemovedVariacoes(
 ): RemovedItem[] {
   const removed: RemovedItem[] = [];
   const camposBySlug = new Map(campos.map(c => [c.slug, c]));
+  const vies = camposBySlug.get('vies_ponta_cano');
+  if (vies && !String(formData.viesPontaCano || formData.vies_ponta_cano || '').trim()) {
+    removed.push({ campo: vies.nome, valor: 'Selecione o Viés ponta cano' });
+  }
   const varsByCampo = new Map<string, Set<string>>();
   for (const v of variacoes) {
     if (!varsByCampo.has(v.campo_id)) varsByCampo.set(v.campo_id, new Set());
-    varsByCampo.get(v.campo_id)!.add(v.nome);
+    varsByCampo.get(v.campo_id)?.add(v.nome);
   }
 
   for (const [key, rawVal] of Object.entries(formData)) {
@@ -58,6 +62,10 @@ export function findRemovedVariacoes(
     if (!campo) continue; // não é um campo mapeável para variações no banco
 
     const allowed = varsByCampo.get(campo.id);
+    if (campo.slug === 'vies_ponta_cano' && (!allowed || allowed.size === 0)) {
+      removed.push({ campo: campo.nome, valor: rawVal });
+      continue;
+    }
     if (!allowed || allowed.size === 0) continue; // sem variações no banco = livre
 
     // Campos multi usam "||" como separador (padrão do OrderPage).
