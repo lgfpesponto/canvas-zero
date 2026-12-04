@@ -11,6 +11,10 @@ export interface EmprestimoPdfRow {
   devolveu_em?: string | null;
 }
 
+const primeiroNome = (n: string) => (n || '').trim().split(/\s+/)[0] || n;
+// Margem de segurança (sangria) em mm
+const M = 15;
+
 const fmt = (iso?: string | null) =>
   iso ? new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
 
@@ -21,36 +25,39 @@ export function gerarEmprestimosPdf(rows: EmprestimoPdfRow[], tipo: 'saida' | 'd
   const pageW = doc.internal.pageSize.getWidth();
   const porVendedor = new Map<string, EmprestimoPdfRow[]>();
   for (const r of rows) {
-    if (!porVendedor.has(r.vendedor_nome)) porVendedor.set(r.vendedor_nome, []);
-    porVendedor.get(r.vendedor_nome)!.push(r);
+    const v = primeiroNome(r.vendedor_nome);
+    if (!porVendedor.has(v)) porVendedor.set(v, []);
+    porVendedor.get(v)!.push(r);
   }
+  doc.setTextColor(0);
   doc.setFontSize(9);
-  doc.text(`7ESTRIVOS — ${tipo === 'saida' ? 'Relatório de emprestados (saída)' : 'Comprovante de devolução'} — ${fmt(new Date().toISOString())}`, 10, 8);
-  let y = 14;
+  doc.text(`7ESTRIVOS — ${tipo === 'saida' ? 'Relatório de emprestados (saída)' : 'Comprovante de devolução'} — ${fmt(new Date().toISOString())}`, M, M);
+  let y = M + 7;
   let first = true;
   for (const [vendedor, lista] of [...porVendedor.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
     if (!first) {
-      if (y > pageH - 40) { doc.addPage(); y = 14; }
-      else { doc.setDrawColor(120); doc.setLineWidth(0.5); doc.line(10, y, pageW - 10, y); y += 6; }
+      if (y > pageH - M - 30) { doc.addPage(); y = M; }
+      else { doc.setDrawColor(0); doc.setLineWidth(0.5); doc.line(M, y, pageW - M, y); y += 6; }
     }
     first = false;
     doc.setFontSize(13); doc.setFont('helvetica', 'bold');
-    doc.text(`Resumo de emprestados ${vendedor}`, 10, y);
+    doc.text(`Resumo de emprestados ${vendedor}`, M, y);
     doc.setFont('helvetica', 'normal');
     const total = lista.reduce((s, r) => s + r.quantidade, 0);
     autoTable(doc, {
       startY: y + 3,
-      margin: { left: 10, right: 10 },
+      margin: { left: M, right: M, top: M, bottom: M },
       head: [['Nº pedido', 'Vendedor', 'Modelo', 'Tam', 'Qtd', 'Data/hora que pegou', 'Data/hora que devolveu', 'Assinatura']],
-      body: lista.map(r => [r.numero_pedido || '—', r.vendedor_nome, r.modelo, r.tamanho, String(r.quantidade), fmt(r.pegou_em), fmt(r.devolveu_em), '']),
+      body: lista.map(r => [r.numero_pedido || '—', primeiroNome(r.vendedor_nome), r.modelo, r.tamanho, String(r.quantidade), fmt(r.pegou_em), fmt(r.devolveu_em), '']),
       foot: [[{ content: `Quantidade total (${vendedor}): ${total}`, colSpan: 8 }]],
-      styles: { fontSize: 8, minCellHeight: 10, valign: 'middle' },
-      headStyles: { fillColor: [230, 120, 30] },
-      footStyles: { fillColor: [245, 245, 245], textColor: 20, fontStyle: 'bold' },
+      styles: { fontSize: 8, minCellHeight: 10, valign: 'middle', textColor: 0, lineColor: 0, lineWidth: 0.2, fillColor: 255 },
+      headStyles: { fillColor: 0, textColor: 255, fontStyle: 'bold' },
+      alternateRowStyles: { fillColor: 255 },
+      footStyles: { fillColor: 255, textColor: 0, fontStyle: 'bold' },
       columnStyles: { 7: { cellWidth: 55 } },
       didDrawCell: d => {
         if (d.section === 'body' && d.column.index === 7) {
-          doc.setDrawColor(80); doc.setLineWidth(0.2);
+          doc.setDrawColor(0); doc.setLineWidth(0.2);
           doc.line(d.cell.x + 2, d.cell.y + d.cell.height - 2.5, d.cell.x + d.cell.width - 2, d.cell.y + d.cell.height - 2.5);
         }
       },

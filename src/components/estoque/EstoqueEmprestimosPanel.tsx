@@ -137,11 +137,21 @@ const EstoqueEmprestimosPanel = ({ canManage, isAdminMaster, currentUserId }: Pr
     const { data: numero, error: eNum } = await supabase.rpc('next_emprestimo_numero' as any);
     if (eNum || !numero) { setSaving(false); toast.error('Erro ao gerar número: ' + (eNum?.message || '')); return; }
     const agora = new Date().toISOString();
+    // Mais de um modelo no mesmo pedido: EMPRESTADO01A, 01B, 01C… (um sufixo por modelo)
+    const chaveModelo = (i: SelItem) => { const p = prodById.get(i.produto_id); return estoqueGroupKey(p?.nome || i.produto_nome, p?.sku_base || ''); };
+    const modelos = [...new Set(itens.map(chaveModelo))];
+    const sufixo = (i: SelItem) => {
+      if (modelos.length <= 1) return '';
+      const idx = modelos.indexOf(chaveModelo(i));
+      let n = idx, out = '';
+      do { out = String.fromCharCode(65 + (n % 26)) + out; n = Math.floor(n / 26) - 1; } while (n >= 0);
+      return out;
+    };
     const rows = itens.map(i => ({
       produto_id: i.produto_id, tamanho: i.tamanho, quantidade: i.quantidade,
       vendedor_id: vendedorId, vendedor_nome: vendedor.nome,
       observacao: obs.trim() || null, criado_por: currentUserId,
-      numero_pedido: numero as string, relatorio_saida_em: agora,
+      numero_pedido: (numero as string) + sufixo(i), relatorio_saida_em: agora,
     }));
     const { data: ins, error } = await supabase.from('estoque_emprestimos' as any).insert(rows).select('*');
     setSaving(false);
@@ -310,7 +320,7 @@ const EstoqueEmprestimosPanel = ({ canManage, isAdminMaster, currentUserId }: Pr
             ) : (
               <div>
                 <button type="button" onClick={() => setGrupoSel(null)} className="text-xs text-primary flex items-center gap-1 mb-2">
-                  <ArrowLeft size={12} /> Trocar modelo
+                  <ArrowLeft size={12} /> Selecionar mais
                 </button>
                 <div className="flex gap-3">
                   <div className="w-28 h-28 rounded-md overflow-hidden bg-muted shrink-0">
