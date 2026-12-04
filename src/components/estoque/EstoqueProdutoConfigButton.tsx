@@ -114,14 +114,17 @@ const EstoqueProdutoConfigButton = ({ produto, grupo, onDone }: Props) => {
 
   return (
     <>
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="icon"
         onClick={() => setOpen(true)}
+        aria-label="Configurar produto"
         title="Configurar produto (admin)"
         className="h-6 w-6 rounded-full bg-muted hover:bg-primary hover:text-primary-foreground flex items-center justify-center transition"
       >
         <Settings size={12} />
-      </button>
+      </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-3xl max-h-[92vh] overflow-y-auto">
@@ -134,12 +137,12 @@ const EstoqueProdutoConfigButton = ({ produto, grupo, onDone }: Props) => {
               <div className="text-xs font-bold text-muted-foreground uppercase">Dados do produto (afeta todos os tamanhos)</div>
               <div>
                 <label className="text-xs font-semibold block mb-1">Nome</label>
-                <Input value={nome} onChange={e => setNome(e.target.value)} className="h-8 text-xs" />
+                <Input aria-label="Nome do produto" value={nome} onChange={e => setNome(e.target.value)} className="h-8 text-xs" />
                 <p className="text-[10px] text-muted-foreground mt-1">Renomear aqui atualiza todos os tamanhos deste produto — não cria um novo.</p>
               </div>
               <div>
                 <label className="text-xs font-semibold block mb-1">Foto (URL)</label>
-                <Input value={foto} onChange={e => setFoto(e.target.value)} className="h-8 text-xs" />
+                <Input aria-label="Foto do produto" value={foto} onChange={e => setFoto(e.target.value)} className="h-8 text-xs" />
               </div>
               <p className="text-[10px] text-muted-foreground italic">
                 Descontos agora são gerenciados no botão "Adicionar desconto" acima (aplicam ao produto inteiro).
@@ -158,7 +161,7 @@ const EstoqueProdutoConfigButton = ({ produto, grupo, onDone }: Props) => {
               {rows.map(r => (
                 <div key={r.id} className="grid grid-cols-[40px_1fr_90px_120px_32px] gap-2 items-center">
                   <span className="font-bold">{r.tamanho}</span>
-                  <Input value={r.sku_base} onChange={e => updateRow(r.id, 'sku_base', e.target.value)} className="h-7 text-xs font-mono" />
+                  <Input aria-label={`SKU tamanho ${r.tamanho}`} value={r.sku_base} onChange={e => updateRow(r.id, 'sku_base', e.target.value)} className="h-7 text-xs font-mono" />
                   <Input type="number" step="0.01" value={r.preco} onChange={e => updateRow(r.id, 'preco', e.target.value)} className="h-7 text-xs" />
                   <div className="flex items-center gap-1">
                     <span className="text-xs w-6 text-right">{r.quantidade}</span>

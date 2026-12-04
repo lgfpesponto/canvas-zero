@@ -1,6 +1,6 @@
 # Project architecture decisions
 
-- Stock replenishment reuses `estoque_produtos.ficha_snapshot` through `estoqueGrade` and explicit confirmation; stock metadata editing never changes production specifications, and existing product name/photo/SKUs are read-only.
+- Stock replenishment reuses `estoque_produtos.ficha_snapshot` through `estoqueGrade` and explicit confirmation; existing product metadata is read-only in replenishment and stock-entry orders, while `EstoqueProdutoConfigButton` uses the existing stock-edit RPC to edit the catalog without changing production specifications.
 - Stock batches store a shared grade ID in order details; only orders created with that ID can be bulk-edited, so products registered before it stay untouched.
 
 - Assembly repair returns share `RetornoMontagemActions` in list/detail controls and `montagemValores` for half-rate calculation; server-side role, product and final-stage checks prevent invalid repair returns.
