@@ -891,9 +891,12 @@ export type Database = {
           devolvido_em: string | null
           devolvido_por: string | null
           id: string
+          numero_pedido: string | null
           observacao: string | null
           produto_id: string
           quantidade: number
+          relatorio_devolucao_em: string | null
+          relatorio_saida_em: string | null
           status: string
           tamanho: string
           updated_at: string
@@ -907,9 +910,12 @@ export type Database = {
           devolvido_em?: string | null
           devolvido_por?: string | null
           id?: string
+          numero_pedido?: string | null
           observacao?: string | null
           produto_id: string
           quantidade: number
+          relatorio_devolucao_em?: string | null
+          relatorio_saida_em?: string | null
           status?: string
           tamanho: string
           updated_at?: string
@@ -922,9 +928,12 @@ export type Database = {
           devolvido_em?: string | null
           devolvido_por?: string | null
           id?: string
+          numero_pedido?: string | null
           observacao?: string | null
           produto_id?: string
           quantidade?: number
+          relatorio_devolucao_em?: string | null
+          relatorio_saida_em?: string | null
           status?: string
           tamanho?: string
           updated_at?: string
@@ -3781,6 +3790,10 @@ export type Database = {
       montagem_marcar_erro: {
         Args: { _destino: string; _motivo?: string; _order_id: string }
         Returns: Json
+      }
+      next_emprestimo_numero: {
+        Args: Record<PropertyKey, never>
+        Returns: string
       }
       next_order_numero: { Args: { _prefixo: string }; Returns: string }
       norm_pagador_key: {
