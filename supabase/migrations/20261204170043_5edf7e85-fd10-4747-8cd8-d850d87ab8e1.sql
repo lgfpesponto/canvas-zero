@@ -1,0 +1,1 @@
+ALTER FUNCTION public.next_emprestimo_numero() SECURITY INVOKER;

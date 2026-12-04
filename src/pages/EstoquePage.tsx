@@ -279,6 +279,7 @@ const EstoquePage = () => {
 
       <EstoqueEmprestimosPanel
         canManage={canManageEmprestimos}
+        isAdminMaster={role === 'admin_master'}
         currentUserId={user?.id}
         currentUserNome={user?.nomeCompleto}
       />
