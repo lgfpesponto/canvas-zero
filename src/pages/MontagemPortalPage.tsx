@@ -359,19 +359,14 @@ const MontagemPortalPage = () => {
 
         {/* Ações */}
         <section className="bg-card rounded-2xl border-2 border-border shadow-md p-4 space-y-3">
-          <div>
-            <h3 className="font-bold flex items-center gap-2 mb-2"><FileText size={18} /> Relatório completo</h3>
-            <div className="flex flex-col md:flex-row gap-3">
-              <button onClick={imprimir} disabled={items.length === 0}
-                className="flex-1 flex items-center justify-center gap-2 bg-primary hover:opacity-90 text-primary-foreground rounded-xl px-6 py-3 font-bold disabled:opacity-40">
-                <FileText size={18} /> IMPRIMIR PDF (2 VIAS)
-              </button>
-              <button onClick={() => setEmailOpen(true)} disabled={items.length === 0}
-                className="flex-1 flex items-center justify-center gap-2 bg-primary/10 hover:bg-primary/20 text-primary border-2 border-primary rounded-xl px-6 py-3 font-bold disabled:opacity-40">
-                <Mail size={18} /> ENVIAR POR E-MAIL
-              </button>
-            </div>
-          </div>
+          <button onClick={imprimir} disabled={items.length === 0}
+            className="w-full flex items-center justify-center gap-2 bg-primary hover:opacity-90 text-primary-foreground rounded-xl px-6 py-3 font-bold disabled:opacity-40">
+            <FileText size={18} /> RELATÓRIO COMPLETO (IMPRIMIR PDF - 2 VIAS)
+          </button>
+          <button onClick={() => setEmailOpen(true)} disabled={items.length === 0}
+            className="w-full flex items-center justify-center gap-2 bg-primary/10 hover:bg-primary/20 text-primary border-2 border-primary rounded-xl px-6 py-3 font-bold disabled:opacity-40">
+            <Mail size={18} /> ENVIAR POR E-MAIL
+          </button>
           <button onClick={imprimirResumido} disabled={items.length === 0}
             className="w-full flex items-center justify-center gap-2 bg-secondary hover:opacity-90 text-secondary-foreground rounded-xl px-6 py-3 font-bold disabled:opacity-40">
             <ListChecks size={18} /> RELATÓRIO RESUMIDO
