@@ -32,3 +32,8 @@
 - [x] Conserto 1 pé: retorno nas listas/detalhe, cobrança de meia montagem por modelo e discriminação no PDF
 - [x] 23 testes de cobrança/retorno passaram; PDF real gerado com duas vias e total conferido, sem alterar pedidos
 - [ ] Conferir retorno e baixa com login real — bloqueado: sessão autenticada indisponível no Supabase externo
+
+- [ ] Ficha bota: Vivo lateral + Vermelho e Viés ponta cano; nova versão
+- [ ] Recomendar Preto para couro preto/malhado/marrom; descrição e PDF
+- [ ] Bloquear modelos sem viés e completar snapshots de estoque sem alterar nome/foto/SKU
+- [ ] Testar persistência, recomendações, preço e impressão
