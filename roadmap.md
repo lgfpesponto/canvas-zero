@@ -1,5 +1,10 @@
 # Roadmap
 
+- [x] Estoque: editar nome/foto/SKU por grade sem alterar ficha ou quantidades
+- [x] Reposição: confirmação por nome, preenchimento da ficha/foto/SKUs e bloqueio de nome/foto/SKU existentes
+- [x] Grade e reposição: testes de metadados, bloqueios, tamanho/SKU e confirmação Sim/Não no formulário
+- [ ] Conferir grade e reposição com login real — bloqueado: sessão autenticada indisponível no Supabase externo
+
 - [x] NF-e avulsa: salvar e buscar clientes/transportadoras, preenchimento explícito sem dados do pedido; 7 testes passaram e compilação OK (fluxo com login real não verificado: sessão externa indisponível)
 
 - [x] Compras NF-e: seleção persistente, ciência sequencial em lote e exclusão confirmada só pelo admin master

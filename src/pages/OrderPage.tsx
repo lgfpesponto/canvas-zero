@@ -10,6 +10,8 @@ import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { saveDraft, deleteDraft, Draft } from '@/lib/drafts';
 import { supabase } from '@/integrations/supabase/client';
+import { fichaEstoqueParaFormulario, normalizarNomeEstoque, raizSkuEstoque, skuReposicao, type ProdutoReposicao } from '@/lib/estoqueGrade';
+import { buscarReposicaoEstoque } from '@/lib/estoqueReposicao';
 import { Link2, X, Eye, Image as ImageIcon, Plus, List, Trash2, Grid3X3, Search, Pencil, Check, Send, Inbox, Eraser, Keyboard } from 'lucide-react';
 import { FotoPedidoSidePanel } from '@/components/FotoPedidoSidePanel';
 import { TemplateHeaderFields } from '@/components/template/TemplateHeaderFields';
@@ -524,6 +526,13 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
   const [nomeProdutoEstoque, setNomeProdutoEstoque] = useState<string>(df.nomeProdutoEstoque || '');
   // Match contra estoque existente (mesmo nome → SKU sugerido reutilizado)
   const [matchedExistingSku, setMatchedExistingSku] = useState<{ sku: string; nome: string } | null>(null);
+  const [reposicaoProdutos, setReposicaoProdutos] = useState<ProdutoReposicao[]>([]);
+  const [reposicaoConfirmada, setReposicaoConfirmada] = useState(false);
+  const [reposicaoPopup, setReposicaoPopup] = useState(false);
+  const [reposicaoLoading, setReposicaoLoading] = useState(false);
+  const [reposicaoErro, setReposicaoErro] = useState(false);
+  const nomeEstoqueRef = useRef<HTMLInputElement | null>(null);
+  const reposicaoAtiva = vendedorSelecionado === 'Estoque' && mode === 'order' && reposicaoConfirmada;
   const [tamanho, setTamanho] = useState(df.tamanho || '');
   const [genero, setGenero] = useState(df.genero || '');
   const [modelo, setModelo] = useState(df.modelo || '');
@@ -654,6 +663,10 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
 
   const [observacao, setObservacao] = useState(df.observacao || '');
   const [fotoUrl, setFotoUrl] = useState(draftState?.fotos?.[0] || '');
+  // Nem a aplicação de um modelo rascunho pode substituir a foto oficial de uma reposição.
+  useEffect(() => {
+    if (reposicaoAtiva && reposicaoProdutos[0]) setFotoUrl(reposicaoProdutos[0].foto_url || '');
+  }, [reposicaoAtiva, reposicaoProdutos, fotoUrl]);
   const [mostrarFotoPainel, setMostrarFotoPainel] = useState(false);
   const [showMirror, setShowMirror] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -674,26 +687,29 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
 
   // Nome do produto NÃO é preenchido pela variação Modelo; vem do nome do Modelo Salvo (template).
 
-  // Lookup: se o nome do produto já existe no estoque, pega o SKU para sugerir
+  // Reutilização do cadastro exige confirmação antes de aplicar qualquer informação.
   useEffect(() => {
-    if (vendedorSelecionado !== 'Estoque') { setMatchedExistingSku(null); return; }
+    if (vendedorSelecionado !== 'Estoque' || mode !== 'order') {
+      setMatchedExistingSku(null); setReposicaoProdutos([]); setReposicaoConfirmada(false);
+      setReposicaoPopup(false); setReposicaoLoading(false); setReposicaoErro(false); return;
+    }
     const nome = nomeProdutoEstoque.trim();
-    if (!nome) { setMatchedExistingSku(null); return; }
+    if (!nome) { setMatchedExistingSku(null); setReposicaoProdutos([]); setReposicaoLoading(false); setReposicaoErro(false); return; }
+    if (reposicaoConfirmada && reposicaoProdutos[0] && normalizarNomeEstoque(reposicaoProdutos[0].nome) === normalizarNomeEstoque(nome)) return;
     let cancelled = false;
-    const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-    const target = norm(nome);
+    setReposicaoLoading(true); setReposicaoErro(false); setReposicaoConfirmada(false);
     const handle = setTimeout(async () => {
-      const { data } = await supabase
-        .from('estoque_produtos' as any)
-        .select('sku_base, nome, ativo')
-        .ilike('nome', nome)
-        .limit(20);
-      if (cancelled) return;
-      const match = (data as any[] | null)?.find(r => norm(r.nome || '') === target && r.ativo !== false);
-      setMatchedExistingSku(match ? { sku: String(match.sku_base || ''), nome: String(match.nome || '') } : null);
+      try {
+        const produtos = await buscarReposicaoEstoque(nome);
+        if (cancelled) return;
+        setReposicaoProdutos(produtos); setMatchedExistingSku(null);
+        if (produtos.length) setReposicaoPopup(true);
+      } catch {
+        if (!cancelled) { setReposicaoErro(true); toast.error('Não foi possível conferir o nome no estoque. Altere o nome para tentar novamente.'); }
+      } finally { if (!cancelled) setReposicaoLoading(false); }
     }, 300);
     return () => { cancelled = true; clearTimeout(handle); };
-  }, [vendedorSelecionado, nomeProdutoEstoque]);
+  }, [vendedorSelecionado, nomeProdutoEstoque, mode, reposicaoConfirmada]);
 
   /* ───── cascading field handlers ───── */
   const handleModeloChange = (newModelo: string) => {
@@ -865,6 +881,26 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
     setRecorteTaloneira(fd.recorteTaloneira || '');
     setCorRecorteTaloneira(fd.corRecorteTaloneira || '');
   }, []);
+
+  const confirmarReposicao = () => {
+    const produto = reposicaoProdutos.find(p => p.tamanho === tamanho) || reposicaoProdutos[0];
+    if (!produto) return;
+    populateFormFromTemplate(fichaEstoqueParaFormulario(produto.ficha_snapshot));
+    setGenero(String(produto.ficha_snapshot.genero || ''));
+    setNomeProdutoEstoque(produto.nome); setFotoUrl(produto.foto_url || '');
+    setMatchedExistingSku({ sku: produto.sku_base, nome: produto.nome });
+    setGradeItems(items => items.map(i => ({ ...i, sku: skuReposicao(reposicaoProdutos, i.tamanho) })));
+    appliedTemplateRef.current = null;
+    setReposicaoConfirmada(true); setReposicaoPopup(false);
+    if (isHttpUrl(produto.foto_url || '')) setMostrarFotoPainel(true);
+  };
+
+  const recusarReposicao = () => {
+    setReposicaoPopup(false); setReposicaoConfirmada(false); setReposicaoProdutos([]);
+    setMatchedExistingSku(null); setNomeProdutoEstoque('');
+    toast.info('Informe outro nome para cadastrar um produto diferente.');
+    setTimeout(() => nomeEstoqueRef.current?.focus(), 0);
+  };
 
   // Template handlers using hook
   const handleSaveTemplate = async () => {
@@ -1407,6 +1443,10 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (calcMode) return;
+    if (vendedorSelecionado === 'Estoque') {
+      if (reposicaoLoading || reposicaoErro) { toast.error('Aguarde a conferência do nome no estoque antes de continuar.'); return; }
+      if (reposicaoProdutos.length && !reposicaoConfirmada) { setReposicaoPopup(true); return; }
+    }
     const isGradeVendedor = (isAdmin && (vendedorSelecionado === 'Estoque' || vendedorSelecionado === 'Juliana Cristina Ribeiro')) || isVendedorComum;
     const isEstoqueGrade = isGradeVendedor && gradeItems.length > 0;
     if (isAdminProducao && (!vendedorSelecionado || vendedorSelecionado === user?.nomeCompleto)) {
@@ -1485,7 +1525,7 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
       return;
     }
     if (!fotoUrl.trim()) {
-      toast.error('Cole o link da foto de referência!');
+      toast.error(reposicaoAtiva ? 'Produto existente sem foto. Cadastre a foto na página Estoque antes de criar a reposição.' : 'Cole o link da foto de referência!');
       return;
     }
     setShowMirror(true);
@@ -1505,13 +1545,14 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
     clienteWhatsapp: vendedorSelecionado === 'Estoque' ? undefined : (clienteWhatsapp.trim() || undefined),
     vendedor: isAdmin ? vendedorSelecionado : (user?.nomeCompleto || ''),
     nomeProdutoEstoque: vendedorSelecionado === 'Estoque' ? nomeProdutoEstoque.trim() : undefined,
+    skuEstoque: reposicaoAtiva ? skuReposicao(reposicaoProdutos, tamanho) : undefined,
     templateNome: tpl && vendedorSelecionado !== 'Estoque' ? tpl.nome : undefined,
     templateSku: templateSku || undefined,
     genero, modelo, sobMedida, sobMedidaDesc,
     solado, formatoBico, quantidade: 1,
     // Modelo v2: preco gravado é o TOTAL FINAL (sem desconto na criação — desconto vem depois pelo detalhe).
     preco: total, precoMigradoV2: true,
-    temLaser: hasAnyLaser, fotos,
+    temLaser: hasAnyLaser, fotos: reposicaoAtiva ? (reposicaoProdutos[0]?.foto_url ? [reposicaoProdutos[0].foto_url] : []) : fotos,
     couroGaspea: tipoCouroGaspea, couroCano: tipoCouroCano, couroTaloneira: tipoCouroTaloneira,
     corCouroGaspea, corCouroCano, corCouroTaloneira,
     bordadoCano: bordadoCano.join(', '), bordadoGaspea: bordadoGaspea.join(', '),
@@ -1547,6 +1588,7 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
     corRecorteGaspea: recorteGaspea && corRecorteGaspea ? corRecorteGaspea : null,
     corRecorteTaloneira: recorteTaloneira && corRecorteTaloneira ? corRecorteTaloneira : null,
     extraDetalhes: {
+      ...(reposicaoAtiva && reposicaoProdutos[0] ? { estoque_reposicao_id: reposicaoProdutos[0].id } : {}),
       cavaloMetal, cavaloMetalQtd: cavaloMetal ? cavaloMetalQtd : 0,
       bolaGrandeQtd: bolaGrande ? bolaGrandeQtd : 0,
       franja, franjaCouro, franjaCor,
@@ -1562,6 +1604,7 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
 
 
   const resetForm = () => {
+    setReposicaoConfirmada(false); setReposicaoProdutos([]); setMatchedExistingSku(null); setNomeProdutoEstoque(''); setReposicaoPopup(false);
     setVendedorSelecionado(isAdminProducao ? '' : (user?.nomeCompleto || ''));
     setNumeroPedido('');
     setCliente('');
@@ -1617,6 +1660,13 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
     if (submitting) return;
     setSubmitting(true);
     try {
+      if (vendedorSelecionado === 'Estoque') {
+        const produtos = await buscarReposicaoEstoque(nomeProdutoEstoque);
+        if (produtos.length && !reposicaoAtiva) {
+          setReposicaoProdutos(produtos); setReposicaoPopup(true); setShowMirror(false); return;
+        }
+        if (reposicaoAtiva && !produtos.length) { toast.error('O cadastro de origem não foi encontrado no estoque. Confira o produto antes de salvar.'); return; }
+      }
       // "Estoque já criado" força fluxo de criação direta no estoque
       const forceEstoquePronto = estoqueJaCriado && vendedorSelecionado === 'Estoque';
       const effectiveEstoquePronto = estoquePronto || forceEstoquePronto;
@@ -1676,7 +1726,8 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
         if (itemsZerados.length > 0 && forceEstoquePronto) {
           const slug = (s: string) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
           const baseName = nomeProdutoEstoque.trim() || modelo || 'produto';
-          const skuBase = matchedExistingSku?.sku ? matchedExistingSku.sku.replace(/-\d+$/, '') : slug(baseName);
+          const produtoOrigem = reposicaoProdutos[0];
+          const skuBase = produtoOrigem && reposicaoAtiva ? raizSkuEstoque(produtoOrigem.sku_base, produtoOrigem.tamanho) : slug(baseName);
           const rowsToInsert = itemsZerados.map(it => ({
             nome: baseName,
             sku_base: (it.sku?.trim() || `${skuBase}-${it.tamanho}`),
@@ -1766,16 +1817,20 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
               extra_detalhes: (orderData as any).extraDetalhes || {},
             },
             ativo: true,
+            ...(reposicaoAtiva && produtoOrigem ? { ficha_snapshot: produtoOrigem.ficha_snapshot } : {}),
           }));
-          const { error: insErr } = await supabase.from('estoque_produtos').insert(rowsToInsert);
-          if (insErr) { console.error('estoque pré-cadastro erro', insErr); toast.error('Falha ao pré-cadastrar estoque: ' + insErr.message); }
+          const novos = rowsToInsert.filter(r => !reposicaoAtiva || !reposicaoProdutos.some(p => p.sku_base === r.sku_base && p.tamanho === r.tamanho));
+          if (novos.length) {
+            const { error: insErr } = await supabase.from('estoque_produtos').insert(novos);
+            if (insErr) throw insErr;
+          }
         }
 
         const totalPedidos = itemsComQtd.reduce((s, i) => s + i.quantidade, 0);
         if (draftId) deleteDraft(draftId);
         if (effectiveEstoquePronto) {
           if (numsCriados.length > 0) await finalizeEstoquePronto(numsCriados);
-          toast.success(`Estoque atualizado: ${totalPedidos} pedido(s) + ${itemsZerados.length} tamanho(s) pré-cadastrado(s).`, { position: 'bottom-right' });
+          toast.success(`Estoque atualizado: ${totalPedidos} pedido(s) + ${itemsZerados.length} tamanho(s) sem quantidade.`, { position: 'bottom-right' });
           resetForm();
           navigate('/estoque');
           return;
@@ -2319,11 +2374,12 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
                   <input
                     type="url"
                     value={fotoUrl}
+                    readOnly={reposicaoAtiva}
                     onChange={e => { setFotoUrl(e.target.value); if (isHttpUrl(e.target.value)) setMostrarFotoPainel(true); }}
                     placeholder="Cole o link do Google Drive aqui..."
                     className={cls.input}
                   />
-                  {fotoUrl && (
+                  {fotoUrl && !reposicaoAtiva && (
                     <button type="button" onClick={() => { setFotoUrl(''); setMostrarFotoPainel(false); }} className="text-destructive hover:text-destructive/80">
                       <X size={16} />
                     </button>
@@ -2368,11 +2424,14 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
                     <input
                       type="text"
                       value={nomeProdutoEstoque}
+                      ref={nomeEstoqueRef}
+                      readOnly={reposicaoAtiva}
                       onChange={e => setNomeProdutoEstoque(e.target.value)}
                       placeholder="Ex: Bota Country Marrom"
                       className={cls.input}
                     />
                     <p className="text-xs text-muted-foreground mt-1">Nome que aparecerá na página Estoque.</p>
+                    {reposicaoAtiva && <p className="text-xs text-primary mt-1">Reposição — nome, foto e SKU seguem o cadastro existente.</p>}
                   </div>
                 ) : (
                   <div>
@@ -2968,6 +3027,15 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
 
 
       {/* ───── Grade de Estoque ───── */}
+      <Dialog open={reposicaoPopup} onOpenChange={v => { if (!v) recusarReposicao(); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>É reposição ou igual ao modelo {reposicaoProdutos[0]?.nome}?</DialogTitle></DialogHeader>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="outline" onClick={recusarReposicao}>Não, é outro produto</Button>
+            <Button onClick={confirmarReposicao}>Sim, preencher dados</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
       <GradeEstoque
         open={showGrade}
         onOpenChange={setShowGrade}
@@ -2979,17 +3047,20 @@ const OrderPage = ({ embedded, bagyPrefillOverride, autoShowMirror, onBagySaved,
           const slug = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
           // 1) Se nome do produto bate com um existente no estoque, reusa o sku_base dele
           if (matchedExistingSku?.sku) {
-            return matchedExistingSku.sku.replace(/-\d+$/, '');
+            const produto = reposicaoProdutos[0];
+            return produto ? raizSkuEstoque(produto.sku_base, produto.tamanho) : matchedExistingSku.sku;
           }
           // 2) Caso contrário, deriva do nome do produto; cai para modelo
           const base = nomeProdutoEstoque.trim() || modelo;
           return base ? slug(base) : undefined;
         })()}
         matchedExistingSku={matchedExistingSku || undefined}
+        skuReadOnly={reposicaoAtiva}
+        skusPorTamanho={reposicaoAtiva ? Object.fromEntries(reposicaoProdutos.map(p => [p.tamanho, p.sku_base])) : undefined}
         allowQtdZero={estoqueJaCriado && vendedorSelecionado === 'Estoque'}
         initialItems={gradeItems}
         onConfirm={(items: GradeItem[]) => {
-          setGradeItems(items);
+          setGradeItems(reposicaoAtiva ? items.map(i => ({ ...i, sku: skuReposicao(reposicaoProdutos, i.tamanho) })) : items);
           toast.success(`Grade definida: ${items.length} tamanhos, ${items.reduce((s, i) => s + i.quantidade, 0)} pedidos. Preencha a ficha e finalize.`);
         }}
       />

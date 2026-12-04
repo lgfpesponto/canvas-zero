@@ -1,5 +1,8 @@
 # Project architecture decisions
 
+- Stock replenishment reuses `estoque_produtos.ficha_snapshot` through `estoqueGrade` and explicit confirmation; stock metadata editing never changes production specifications, and existing product name/photo/SKUs are read-only.
+- Stock batches store a shared grade ID in order details; legacy grades require matching base number and creation date/time, preventing unrelated replenishments from being bulk-edited.
+
 - Assembly repair returns share `RetornoMontagemActions` in list/detail controls and `montagemValores` for half-rate calculation; server-side role, product and final-stage checks prevent invalid repair returns.
 
 - Reusable fiscal customer/carrier controls share `CadastroFiscal` and explicit field allowlists in `src/lib/fiscal/cadastros.ts`; invoice items, payments and shipment volumes never leak into reusable registrations.

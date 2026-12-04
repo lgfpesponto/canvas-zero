@@ -26,11 +26,13 @@ interface GradeEstoqueProps {
   matchedExistingSku?: { sku: string; nome: string };
   /** Permite salvar linhas com quantidade 0 (fluxo "Estoque já criado" — pré-cadastra tamanho vazio) */
   allowQtdZero?: boolean;
+  skuReadOnly?: boolean;
+  skusPorTamanho?: Record<string, string>;
 }
 
 const slug = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 
-const GradeEstoque = ({ open, onOpenChange, numeroPedidoBase, nomeProduto, onConfirm, initialItems, requireSku, suggestSkuBase, matchedExistingSku, allowQtdZero }: GradeEstoqueProps) => {
+const GradeEstoque = ({ open, onOpenChange, numeroPedidoBase, nomeProduto, onConfirm, initialItems, requireSku, suggestSkuBase, matchedExistingSku, allowQtdZero, skuReadOnly, skusPorTamanho }: GradeEstoqueProps) => {
   const minQtd = allowQtdZero ? 0 : 1;
   const initialQtd = allowQtdZero ? 0 : 1;
   const [items, setItems] = useState<GradeItem[]>(initialItems?.length ? initialItems : [{ tamanho: '', quantidade: 1, sku: '' }]);
@@ -39,7 +41,8 @@ const GradeEstoque = ({ open, onOpenChange, numeroPedidoBase, nomeProduto, onCon
 
   useEffect(() => {
     if (open) {
-      setItems(initialItems?.length ? initialItems : [{ tamanho: '', quantidade: initialQtd, sku: '' }]);
+      const iniciais = initialItems?.length ? initialItems : [{ tamanho: '', quantidade: initialQtd, sku: '' }];
+      setItems(iniciais.map(i => skuReadOnly && i.tamanho ? { ...i, sku: skusPorTamanho?.[i.tamanho] || `${suggestSkuBase}-${i.tamanho}` } : i));
       setShowPreview(false);
       setSkuConflicts({});
     }
@@ -50,12 +53,13 @@ const GradeEstoque = ({ open, onOpenChange, numeroPedidoBase, nomeProduto, onCon
   const removeRow = (idx: number) => setItems(prev => prev.filter((_, i) => i !== idx));
 
   const updateItem = (idx: number, field: keyof GradeItem, value: string | number) => {
+    if (field === 'sku' && skuReadOnly) return;
     setItems(prev => prev.map((item, i) => {
       if (i !== idx) return item;
       const updated = { ...item, [field]: value };
       // Auto-suggest SKU quando preenche tamanho
-      if (field === 'tamanho' && requireSku && !updated.sku && suggestSkuBase) {
-        updated.sku = `${suggestSkuBase}-${value}`;
+      if (field === 'tamanho' && requireSku && (skuReadOnly || !updated.sku) && suggestSkuBase) {
+        updated.sku = value ? skusPorTamanho?.[String(value)] || `${suggestSkuBase}-${value}` : '';
       }
       return updated;
     }));
@@ -95,19 +99,19 @@ const GradeEstoque = ({ open, onOpenChange, numeroPedidoBase, nomeProduto, onCon
       // SKUs iguais em tamanhos diferentes da mesma grade → bloqueia
       const skuToTam: Record<string, string> = {};
       for (const it of valid) {
-        const s = it.sku!.trim();
+        const s = it.sku?.trim() || '';
         if (skuToTam[s] && skuToTam[s] !== it.tamanho) return; // dup
         skuToTam[s] = it.tamanho;
       }
       // Verifica conflito com estoque existente
-      const skus = valid.map(i => i.sku!.trim());
+      const skus = valid.map(i => i.sku?.trim() || '');
       const { data: existing } = await supabase
         .from('estoque_produtos')
         .select('sku_base, nome, tamanho')
         .in('sku_base', skus);
       const conflicts: Record<string, string> = {};
       (existing || []).forEach((e: any) => {
-        const matchItem = valid.find(it => it.sku!.trim() === e.sku_base);
+        const matchItem = valid.find(it => it.sku?.trim() === e.sku_base);
         if (matchItem && nomeProduto && e.nome && e.nome !== nomeProduto.trim()) {
           conflicts[e.sku_base] = e.nome;
         }
@@ -165,7 +169,7 @@ const GradeEstoque = ({ open, onOpenChange, numeroPedidoBase, nomeProduto, onCon
             )}
             {requireSku && matchedExistingSku && (
               <div className="text-xs bg-primary/10 border border-primary/30 text-foreground rounded-lg p-2">
-                Produto <span className="font-semibold">"{matchedExistingSku.nome}"</span> já existe no estoque — SKU sugerido <span className="font-mono font-semibold">{suggestSkuBase}</span> <span className="text-muted-foreground">(editável)</span>.
+                Produto <span className="font-semibold">"{matchedExistingSku.nome}"</span> já existe no estoque — SKU base <span className="font-mono font-semibold">{suggestSkuBase}</span> <span className="text-muted-foreground">{skuReadOnly ? '(cadastro existente, não editável)' : '(editável)'}</span>.
               </div>
             )}
 
@@ -201,6 +205,7 @@ const GradeEstoque = ({ open, onOpenChange, numeroPedidoBase, nomeProduto, onCon
                     <input
                       type="text"
                       value={item.sku || ''}
+                      readOnly={skuReadOnly}
                       onChange={e => updateItem(idx, 'sku', e.target.value)}
                       placeholder="SKU"
                       className="bg-muted rounded-lg px-3 py-2 text-sm border border-border focus:border-primary outline-none w-full font-mono"

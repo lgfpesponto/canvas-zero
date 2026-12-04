@@ -1,5 +1,10 @@
 # Regras de Negócio — Sistema 7 Estrivos
 
+## Reposição e dados de entrada no estoque
+
+- Na edição dos dados para entrada no estoque, “Editar todos da mesma grade” altera somente nome do produto, foto e raiz do SKU, com sufixo do tamanho de cada pedido; não altera ficha técnica, quantidade ou preço. A lista de pedidos exige confirmação antes de salvar.
+- Ao encontrar o nome de um produto já cadastrado no estoque, a criação pergunta se é reposição/igual ao modelo. “Sim” preenche ficha, foto e SKUs do cadastro; “Não” exige outro nome. Nome, foto e SKUs de reposições não são editáveis nesse fluxo ou no painel de entrada, inclusive em edição por grade.
+
 > **Última atualização**: 2026-04-10
 > Este documento reflete fielmente as regras implementadas no código-fonte. Qualquer alteração no sistema deve ser refletida aqui.
 

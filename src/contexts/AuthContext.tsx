@@ -752,9 +752,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         .from('ficha_tipos').select('lead_time_dias').eq('slug', slugFichaLT).maybeSingle();
       const leadTimeSnapshot = (ftLT as any)?.lead_time_dias ?? (slugFichaLT === 'bota' ? 25 : 20);
 
+      const estoqueGradeId = orderData.vendedor === 'Estoque' ? crypto.randomUUID() : null;
       const rows = numbers.map(({ tamanho, numero, sku }) => {
         const newOrder = {
           ...orderData,
+          ...(estoqueGradeId ? { extraDetalhes: { ...orderData.extraDetalhes, estoque_grade_id: estoqueGradeId, estoque_grade_base: numeroPedidoBase } } : {}),
           tamanho,
           skuEstoque: sku || (orderData as any).skuEstoque || null,
           dataCriacao: dataHoje,
