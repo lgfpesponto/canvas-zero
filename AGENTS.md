@@ -1,5 +1,7 @@
 # Project architecture decisions
 
+- Assembly repair returns share `RetornoMontagemActions` in list/detail controls and `montagemValores` for half-rate calculation; server-side role, product and final-stage checks prevent invalid repair returns.
+
 - Reusable fiscal customer/carrier controls share `CadastroFiscal` and explicit field allowlists in `src/lib/fiscal/cadastros.ts`; invoice items, payments and shipment volumes never leak into reusable registrations.
 
 - Fiscal PDF generation lives in `src/lib/fiscal` and reads authorized NF-e records; this keeps printing separate from authorization and prevents draft data from becoming a DANFE.

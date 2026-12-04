@@ -11,6 +11,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth, PRODUCTION_STATUSES, EXTRAS_STATUSES, BELT_STATUSES } from '@/contexts/AuthContext';
 import { requiresJustification, type JustificationKind } from '@/lib/statusRegression';
 import { isTransitionAllowed } from '@/lib/statusTransitions';
+import { podeConsertar1Pe } from '@/lib/montagemValores';
+import { RetornoMontagemActions, type TipoRetornoMontagem } from './RetornoMontagemActions';
 import { BulkBlockedDialog, type BlockedItem } from '@/components/BulkBlockedDialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
@@ -207,14 +209,14 @@ export default function BulkProgressChanger({ ids, onDone, formatDateBR }: Props
     onDone();
   };
 
-  const handleErroMontagem = async () => {
+  const handleRetornoMontagem = async (tipo: TipoRetornoMontagem) => {
     let okCount = 0;
     const blocked: BlockedItem[] = [];
     setBulkProgress({ current: 0, total: regressionItems.length });
     try {
       for (const item of regressionItems) {
         const motivoOpt = reason.trim();
-        const { error } = await supabase.rpc('montagem_marcar_erro' as any, {
+        const { error } = await supabase.rpc(tipo === 'conserto' ? 'montagem_marcar_conserto' : 'montagem_marcar_erro', {
           _order_id: item.id,
           _destino: selectedProgress,
           _motivo: motivoOpt || null,
@@ -229,7 +231,7 @@ export default function BulkProgressChanger({ ids, onDone, formatDateBR }: Props
     if (blocked.length > 0) {
       setBlockedDialog({ open: true, destino: selectedProgress, blocked, movedCount: okCount });
     } else if (okCount > 0) {
-      toast.success(`${okCount} pedido(s) marcado(s) como ERRO MONTAGEM.`);
+      toast.success(`${okCount} pedido(s) marcado(s) como ${tipo === 'conserto' ? 'CONSERTO 1 PÉ' : 'ERRO MONTAGEM'}.`);
     }
     reset();
     onDone();
@@ -384,13 +386,11 @@ export default function BulkProgressChanger({ ids, onDone, formatDateBR }: Props
               </button>
             </div>
             {(selectedProgress === 'Montagem' || selectedProgress === 'Montagem Ailton') && (
-              <button
-                onClick={handleErroMontagem}
+              <RetornoMontagemActions
+                onSelect={handleRetornoMontagem}
                 disabled={!!bulkProgress}
-                className="w-full px-4 py-2 rounded-lg bg-amber-600 text-white font-bold text-sm hover:bg-amber-700 disabled:opacity-50"
-              >
-                ERRO MONTAGEM (motivo opcional — não cobra novamente)
-              </button>
+                podeConsertar={regressionItems.some(item => podeConsertar1Pe(item.current, selectedProgress, orders.find(o => o.id === item.id)?.tipoExtra))}
+              />
             )}
           </DialogFooter>
         </DialogContent>

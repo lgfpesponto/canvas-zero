@@ -1,0 +1,1 @@
+ALTER FUNCTION public.montagem_marcar_conserto(uuid, text, text) SECURITY INVOKER;

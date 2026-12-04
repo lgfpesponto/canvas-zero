@@ -24,6 +24,8 @@ import { generateReportPDF, generateProductionSheetPDF } from '@/lib/pdfGenerato
 import { generateFichaAdesivaPDF } from '@/lib/fichaAdesivaPdf';
 import { requiresJustification, type JustificationKind } from '@/lib/statusRegression';
 import { isTransitionAllowed } from '@/lib/statusTransitions';
+import { podeConsertar1Pe } from '@/lib/montagemValores';
+import { RetornoMontagemActions } from '@/components/orders/RetornoMontagemActions';
 import { BulkBlockedDialog, type BlockedItem } from '@/components/BulkBlockedDialog';
 import { LoadingValue } from '@/components/ui/LoadingValue';
 import { useCanSeeValues } from '@/hooks/useCanSeeValues';
@@ -1942,15 +1944,15 @@ const ReportsPage = () => {
                     </button>
                   </div>
                   {(selectedProgress === 'Montagem' || selectedProgress === 'Montagem Ailton') && (
-                    <button
-                      onClick={async () => {
+                    <RetornoMontagemActions
+                      onSelect={async tipo => {
                         let okCount = 0;
                         const blocked: BlockedItem[] = [];
                         setBulkProgress({ current: 0, total: regressionItems.length });
                         try {
                           for (const item of regressionItems) {
                             const motivoOpt = regressionReason.trim();
-                            const { error } = await supabase.rpc('montagem_marcar_erro' as any, {
+                            const { error } = await supabase.rpc(tipo === 'conserto' ? 'montagem_marcar_conserto' : 'montagem_marcar_erro', {
                               _order_id: item.id,
                               _destino: selectedProgress,
                               _motivo: motivoOpt || null,
@@ -1965,15 +1967,13 @@ const ReportsPage = () => {
                         if (blocked.length > 0) {
                           setBlockedDialog({ open: true, destino: selectedProgress, blocked, movedCount: okCount });
                         } else if (okCount > 0) {
-                          toast.success(`${okCount} pedido(s) marcado(s) como ERRO MONTAGEM.`);
+                          toast.success(`${okCount} pedido(s) marcado(s) como ${tipo === 'conserto' ? 'CONSERTO 1 PÉ' : 'ERRO MONTAGEM'}.`);
                         }
                         finalizeBulkUpdate(okCount);
                       }}
                       disabled={!!bulkProgress}
-                      className="w-full px-4 py-2 rounded-lg bg-amber-600 text-white font-bold text-sm hover:bg-amber-700 disabled:opacity-50"
-                    >
-                      ERRO MONTAGEM (motivo opcional — não cobra novamente)
-                    </button>
+                      podeConsertar={regressionItems.some(item => podeConsertar1Pe(item.current, selectedProgress, mergedOrdersMap.get(item.id)?.tipoExtra))}
+                    />
                   )}
                 </DialogFooter>
               </DialogContent>

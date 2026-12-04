@@ -59,3 +59,18 @@ export function getValorMontagem(modelo?: string | null): number {
 }
 
 export const VALORES_MONTAGEM = [19, 21, 23] as const;
+
+export function getValorBaixaMontagem(modelo: string, erroMontagem = false, conserto1Pe = false): number {
+  if (erroMontagem) return 0;
+  return getValorMontagem(modelo) * (conserto1Pe ? 0.5 : 1);
+}
+
+const ETAPAS_POS_MONTAGEM = new Set([
+  'Baixa Montagem', 'Revisão', 'Expedição', 'Baixa Estoque',
+  'Baixa Site (Despachado)', 'Entregue', 'Conferido', 'Cobrado', 'Pago',
+]);
+
+export function podeConsertar1Pe(atual: string, destino: string, tipoExtra?: string | null): boolean {
+  return !tipoExtra && ETAPAS_POS_MONTAGEM.has(atual)
+    && (destino === 'Montagem' || destino === 'Montagem Ailton');
+}

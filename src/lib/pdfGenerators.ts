@@ -958,6 +958,7 @@ export interface BaixaMontagemItem {
   quantidade: number;
   valorUnit: number;
   erroMontagem: boolean;
+  conserto1Pe?: boolean;
 }
 
 export function generateBaixaMontagemPDF(items: BaixaMontagemItem[], operador: string) {
@@ -973,6 +974,8 @@ export function generateBaixaMontagemPDF(items: BaixaMontagemItem[], operador: s
     23: { qtd: 0, subtotal: 0 },
   };
   let erroQtd = 0;
+  let consertoQtd = 0;
+  let consertoSubtotal = 0;
   let outrosQtd = 0;
   let outrosSubtotal = 0;
   let totalGeral = 0;
@@ -981,7 +984,10 @@ export function generateBaixaMontagemPDF(items: BaixaMontagemItem[], operador: s
     if (it.erroMontagem) { erroQtd += q; return; }
     const v = Number(it.valorUnit) || 0;
     const sub = v * q;
-    if (v === 19 || v === 21 || v === 23) {
+    if (it.conserto1Pe) {
+      consertoQtd += q;
+      consertoSubtotal += sub;
+    } else if (v === 19 || v === 21 || v === 23) {
       totalsByValor[v].qtd += q;
       totalsByValor[v].subtotal += sub;
     } else {
@@ -1030,6 +1036,7 @@ export function generateBaixaMontagemPDF(items: BaixaMontagemItem[], operador: s
       + 5 * 3
       + (outrosQtd > 0 ? 5 : 0)
       + (erroQtd > 0 ? 5 : 0)
+      + (consertoQtd > 0 ? 5 : 0)
       + 7
       + 6
       + 14;
@@ -1055,6 +1062,11 @@ export function generateBaixaMontagemPDF(items: BaixaMontagemItem[], operador: s
       const maxModeloW = col.valor - col.modelo - 35;
       const modeloTxt = doc.splitTextToSize(it.modelo || '-', maxModeloW)[0];
       doc.text(modeloTxt, col.modelo, y);
+      if (it.conserto1Pe && !it.erroMontagem) {
+        doc.setFontSize(6);
+        doc.text('CONSERTO 1 PÉ (50%)', col.modelo, y + 3.5);
+        doc.setFontSize(8);
+      }
       if (it.erroMontagem) {
         doc.setTextColor(200, 0, 0);
         doc.setFont('helvetica', 'bold');
@@ -1069,9 +1081,9 @@ export function generateBaixaMontagemPDF(items: BaixaMontagemItem[], operador: s
       }
       doc.setLineWidth(0.1);
       doc.setDrawColor(200, 200, 200);
-      doc.line(margin, y + 1.8, pageW - margin, y + 1.8);
+      doc.line(margin, y + (it.conserto1Pe ? 5.3 : 1.8), pageW - margin, y + (it.conserto1Pe ? 5.3 : 1.8));
       doc.setDrawColor(0, 0, 0);
-      y += rowH;
+      y += rowH + (it.conserto1Pe ? 3.5 : 0);
     });
 
 
@@ -1107,6 +1119,7 @@ export function generateBaixaMontagemPDF(items: BaixaMontagemItem[], operador: s
     writeTot(`${totalsByValor[23].qtd} × R$ 23,00 = ${formatCurrency(totalsByValor[23].subtotal)}`);
     if (outrosQtd > 0) writeTot(`${outrosQtd} × outros = ${formatCurrency(outrosSubtotal)}`);
     if (erroQtd > 0) writeTot(`${erroQtd} × ERRO MONTAGEM = não cobrado`, true);
+    if (consertoQtd > 0) writeTot(`${consertoQtd} × CONSERTO 1 PÉ (50%) = ${formatCurrency(consertoSubtotal)}`);
 
     y += 2;
     doc.setLineWidth(0.4);

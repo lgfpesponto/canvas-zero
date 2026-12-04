@@ -24,5 +24,6 @@
 - [x] Campos fiscais vazios exibidos como zero no DANFE
 - [x] Calculadora de precificação (Rancho Chique + admin master): config de custos, cartão 3x/Pix, discriminação com copiar, orçamentos → fazer ficha
 
-- [ ] Conserto 1 pé: retorno nas listas/detalhe, cobrança de meia montagem por modelo e discriminação no PDF
-- [ ] Testes de cobrança e retorno; conferir fluxo autenticado se sessão disponível
+- [x] Conserto 1 pé: retorno nas listas/detalhe, cobrança de meia montagem por modelo e discriminação no PDF
+- [x] 23 testes de cobrança/retorno passaram; PDF real gerado com duas vias e total conferido, sem alterar pedidos
+- [ ] Conferir retorno e baixa com login real — bloqueado: sessão autenticada indisponível no Supabase externo

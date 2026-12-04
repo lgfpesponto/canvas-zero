@@ -550,3 +550,10 @@ Estas regras vivem no **código**, não no snapshot de `ficha_versoes`. Salvar u
 - Ficha centralizada; Menu de categorias e Atalhos como botões flutuantes (pop-up), painel de foto acompanhando a rolagem.
 - Atalhos: Ctrl+S salvar, Ctrl+R modelos, Ctrl+L limpar (sem confirmação), Ctrl+E criar modelo, Ctrl+X expandir campo de múltipla seleção, Ctrl+M menu de categorias (setas + Enter levam ao primeiro campo da categoria).
 - Cabeçalho: número do pedido automático por prefixo (sem texto explicativo), cliente opcional; campos de quantidade começam vazios.
+
+## AD. Conserto de um pé — montagem
+
+- Ao retornar uma bota das etapas finais (Baixa Montagem, Revisão, Expedição, Baixa Estoque, Baixa Site, Entregue, Conferido, Cobrado ou Pago) para Montagem/Montagem Ailton, os administradores podem selecionar **Conserto 1 pé**, ao lado de **Erro montagem**, com motivo opcional registrado no histórico.
+- Na baixa, o conserto cobra **50% da mão de obra do modelo**, não do preço de venda: R$ 19 → R$ 9,50; R$ 21 → R$ 10,50; R$ 23 → R$ 11,50, multiplicado pela quantidade do pedido.
+- Erro montagem continua sem nova cobrança; selecionar uma opção desmarca a outra. Montagem normal mantém o valor integral.
+- A lista de baixas e o PDF em duas vias discriminam consertos e seus totais.

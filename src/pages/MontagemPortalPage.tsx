@@ -5,7 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { fetchOrderByScan } from '@/hooks/useOrders';
 import { JustificativaDialog } from '@/components/JustificativaDialog';
 import { generateBaixaMontagemPDF, type BaixaMontagemItem } from '@/lib/pdfGenerators';
-import { getValorMontagem } from '@/lib/montagemValores';
+import { getValorBaixaMontagem } from '@/lib/montagemValores';
 import { ScanBarcode, LogOut, FileText, Loader2, X, RotateCcw, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 import logo from '@/assets/logo-7estrivos.png';
@@ -17,6 +17,7 @@ interface ScannedItem {
   quantidade: number;
   valorUnit: number;
   erroMontagem: boolean;
+  conserto1Pe: boolean;
   statusAnterior: string;
   dataBaixa: string; // DD/MM/YYYY
 }
@@ -95,9 +96,10 @@ const MontagemPortalPage = () => {
       }
       const res = data as any;
       const erro = !!res?.erro_montagem;
+      const conserto = !erro && !!res?.conserto_1pe;
       const modelo = String(res?.modelo || match.modelo || '-');
       const qtd = Math.max(1, Number(res?.quantidade ?? match.quantidade ?? 1));
-      const valor = erro ? 0 : getValorMontagem(modelo);
+      const valor = getValorBaixaMontagem(modelo, erro, conserto);
       const novo: ScannedItem = {
         id: match.id,
         numero: match.numero,
@@ -105,12 +107,13 @@ const MontagemPortalPage = () => {
         quantidade: qtd,
         valorUnit: valor,
         erroMontagem: erro,
+        conserto1Pe: conserto,
         statusAnterior: String(res?.status_anterior || match.status),
         dataBaixa: todayBR(),
       };
       setItems(prev => [...prev, novo]);
       playBeep(true);
-      toast.success(`${match.numero} → Baixa Montagem${erro ? ' (ERRO — não cobra)' : ''}`);
+      toast.success(`${match.numero} → Baixa Montagem${erro ? ' (ERRO — não cobra)' : conserto ? ' (CONSERTO 1 PÉ — 50%)' : ''}`);
     } catch (err: any) {
       playBeep(false);
       toast.error(err?.message || 'Erro ao processar');
@@ -171,6 +174,7 @@ const MontagemPortalPage = () => {
       quantidade: it.quantidade,
       valorUnit: it.valorUnit,
       erroMontagem: it.erroMontagem,
+      conserto1Pe: it.conserto1Pe,
     }));
     generateBaixaMontagemPDF(pdfItems, user?.nomeCompleto || 'Montagem');
   };
@@ -189,12 +193,17 @@ const MontagemPortalPage = () => {
   // Totais da lista
   const totals: Record<number, { qtd: number; valor: number }> = { 19: { qtd: 0, valor: 0 }, 21: { qtd: 0, valor: 0 }, 23: { qtd: 0, valor: 0 } };
   let erroQtd = 0;
+  let consertoQtd = 0;
+  let consertoTotal = 0;
   let totalGeral = 0;
   items.forEach(it => {
     const q = it.quantidade;
     if (it.erroMontagem) { erroQtd += q; return; }
     const v = it.valorUnit;
-    if (v === 19 || v === 21 || v === 23) {
+    if (it.conserto1Pe) {
+      consertoQtd += q;
+      consertoTotal += v * q;
+    } else if (v === 19 || v === 21 || v === 23) {
       totals[v].qtd += q;
       totals[v].valor += v * q;
     }
@@ -288,6 +297,7 @@ const MontagemPortalPage = () => {
                     <div className="flex-1 min-w-0">
                       <div className="font-bold font-mono">#{it.numero} <span className="ml-2 text-xs font-normal text-muted-foreground">qtd {it.quantidade}</span></div>
                       <div className="text-xs text-muted-foreground truncate">{it.modelo || '-'}</div>
+                      {it.conserto1Pe && <span className="text-xs font-bold text-primary">CONSERTO 1 PÉ (50%)</span>}
                     </div>
                     <div className="text-right text-xs">
                       {it.erroMontagem ? (
@@ -315,6 +325,7 @@ const MontagemPortalPage = () => {
                 <div className="flex justify-between"><span>{totals[21].qtd} × R$ 21,00</span><span>R$ {totals[21].valor.toFixed(2).replace('.', ',')}</span></div>
                 <div className="flex justify-between"><span>{totals[23].qtd} × R$ 23,00</span><span>R$ {totals[23].valor.toFixed(2).replace('.', ',')}</span></div>
                 {erroQtd > 0 && <div className="flex justify-between text-destructive"><span>{erroQtd} × ERRO MONTAGEM</span><span>não cobrado</span></div>}
+                {consertoQtd > 0 && <div className="flex justify-between gap-2 text-primary"><span>{consertoQtd} × CONSERTO 1 PÉ (50%)</span><span>R$ {consertoTotal.toFixed(2).replace('.', ',')}</span></div>}
                 <div className="flex justify-between font-bold text-sm pt-1 border-t border-border mt-1"><span>TOTAL</span><span>R$ {totalGeral.toFixed(2).replace('.', ',')}</span></div>
               </div>
             )}
