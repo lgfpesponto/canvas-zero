@@ -28,27 +28,22 @@ interface PedidoGrade {
   numero: string;
   tamanho: string;
   vendedor: string;
-  data_criacao: string;
-  hora_criacao: string;
   extra_detalhes?: Record<string, unknown> | null;
-  historico?: unknown;
 }
 
-export function baseGradeEstoque(p: PedidoGrade) {
-  const sufixo = new RegExp(`${p.tamanho.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\d{2}$`);
-  const gradeRegistrada = p.extra_detalhes?.estoque_grade_base;
-  if (typeof gradeRegistrada === 'string') return gradeRegistrada;
-  const temHistoricoGrade = Array.isArray(p.historico) && p.historico.some(h => h?.descricao === 'Pedido criado (grade)');
-  return temHistoricoGrade && sufixo.test(p.numero) ? p.numero.replace(sufixo, '') : null;
+/**
+ * Grades compartilhadas só existem a partir de agora: pedidos criados antes
+ * não recebem edição em lote (nome, foto e SKU continuam edíveis um a um).
+ */
+export function gradeIdEstoque(p: PedidoGrade) {
+  const id = p.extra_detalhes?.estoque_grade_id;
+  return typeof id === 'string' && id ? id : null;
 }
 
 export function mesmaGradeEstoque(origem: PedidoGrade, outro: PedidoGrade) {
   if (origem.vendedor !== 'Estoque' || outro.vendedor !== 'Estoque') return false;
-  const gradeId = origem.extra_detalhes?.estoque_grade_id;
-  if (typeof gradeId === 'string') return gradeId === outro.extra_detalhes?.estoque_grade_id;
-  const base = baseGradeEstoque(origem);
-  return !!base && base === baseGradeEstoque(outro)
-    && origem.data_criacao === outro.data_criacao && origem.hora_criacao === outro.hora_criacao;
+  const id = gradeIdEstoque(origem);
+  return !!id && id === gradeIdEstoque(outro);
 }
 
 /** Somente metadados de estoque: nunca inclui especificações, tamanho, preço ou quantidade. */

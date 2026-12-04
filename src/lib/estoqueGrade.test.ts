@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { baseGradeEstoque, dadosGradeEstoque, fichaEstoqueParaFormulario, mesmaGradeEstoque, raizSkuEstoque, skuReposicao, type ProdutoReposicao } from './estoqueGrade';
+import { dadosGradeEstoque, fichaEstoqueParaFormulario, gradeIdEstoque, mesmaGradeEstoque, raizSkuEstoque, skuReposicao, type ProdutoReposicao } from './estoqueGrade';
 
 const produtos: ProdutoReposicao[] = [
   { id: 'p38', nome: 'Bota Country', sku_base: 'bota-country-38', tamanho: '38', foto_url: 'https://example.com/bota.jpg', ficha_snapshot: {} },
   { id: 'p39', nome: 'Bota Country', sku_base: 'bota-country-39', tamanho: '39', foto_url: 'https://example.com/bota.jpg', ficha_snapshot: {} },
 ];
-const pedido = { id: 'a', numero: 'EST0013801', tamanho: '38', vendedor: 'Estoque', data_criacao: '2026-12-04', hora_criacao: '15:00', historico: [{ descricao: 'Pedido criado (grade)' }] };
+const pedido = { id: 'a', numero: 'EST0013801', tamanho: '38', vendedor: 'Estoque' };
 
 describe('edição de metadados de estoque por grade', () => {
   it('usa o mesmo nome e foto, mas o SKU termina com o tamanho de cada pedido', () => {
@@ -24,17 +24,19 @@ describe('edição de metadados de estoque por grade', () => {
     expect(raizSkuEstoque('modelo-2026-38', '38')).toBe('modelo-2026');
     expect(raizSkuEstoque('modelo-2026', '38')).toBe('modelo-2026');
   });
-  it('identifica irmãos legados pelo número base e data/hora de criação', () => {
-    expect(baseGradeEstoque(pedido)).toBe('EST001');
-    expect(mesmaGradeEstoque(pedido, { ...pedido, id: 'b', numero: 'EST0013901', tamanho: '39' })).toBe(true);
-    expect(mesmaGradeEstoque(pedido, { ...pedido, id: 'b', numero: 'EST0013901', tamanho: '39', hora_criacao: '16:00' })).toBe(false);
+  it('não permite edição em lote de pedidos criados antes da grade', () => {
+    expect(gradeIdEstoque(pedido)).toBeNull();
+    expect(mesmaGradeEstoque(pedido, { ...pedido, id: 'b', numero: 'EST0013901', tamanho: '39' })).toBe(false);
+    expect(mesmaGradeEstoque({ ...pedido, extra_detalhes: {} }, { ...pedido, id: 'b', numero: 'EST0013901', tamanho: '39' })).toBe(false);
   });
   it('não mistura pedidos individuais ou de outros vendedores com a grade', () => {
-    expect(baseGradeEstoque({ ...pedido, historico: [] })).toBeNull();
-    expect(mesmaGradeEstoque(pedido, { ...pedido, vendedor: 'Mari' })).toBe(false);
+    const origem = { ...pedido, extra_detalhes: { estoque_grade_id: 'grade-1' } };
+    expect(mesmaGradeEstoque(origem, { ...origem, id: 'b', vendedor: 'Mari' })).toBe(false);
+    expect(mesmaGradeEstoque(origem, { ...origem, id: 'b', vendedor: 'Estoque', extra_detalhes: null })).toBe(false);
   });
   it('nas novas grades exige o mesmo identificador compartilhado', () => {
     const origem = { ...pedido, extra_detalhes: { estoque_grade_id: 'grade-1', estoque_grade_base: 'EST001' } };
+    expect(gradeIdEstoque(origem)).toBe('grade-1');
     expect(mesmaGradeEstoque(origem, { ...origem, id: 'b', tamanho: '39' })).toBe(true);
     expect(mesmaGradeEstoque(origem, { ...origem, extra_detalhes: { estoque_grade_id: 'grade-2' } })).toBe(false);
   });

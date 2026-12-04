@@ -3,6 +3,7 @@
 ## Reposição e dados de entrada no estoque
 
 - Na edição dos dados para entrada no estoque, “Editar todos da mesma grade” altera somente nome do produto, foto e raiz do SKU, com sufixo do tamanho de cada pedido; não altera ficha técnica, quantidade ou preço. A lista de pedidos exige confirmação antes de salvar.
+- A edição em lote vale apenas para pedidos de estoque criados a partir de agora, que guardam o identificador da grade. Pedidos antigos não mostram o botão “Editar todos da mesma grade” e continuam com edição individual.
 - Ao encontrar o nome de um produto já cadastrado no estoque, a criação pergunta se é reposição/igual ao modelo. “Sim” preenche ficha, foto e SKUs do cadastro; “Não” exige outro nome. Nome, foto e SKUs de reposições não são editáveis nesse fluxo ou no painel de entrada, inclusive em edição por grade.
 
 > **Última atualização**: 2026-04-10

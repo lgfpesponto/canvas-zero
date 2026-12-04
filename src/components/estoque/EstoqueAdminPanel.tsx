@@ -6,14 +6,14 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Package, AlertTriangle, CheckCircle2, Pencil, Grid3X3, LockKeyhole } from 'lucide-react';
 import type { Order } from '@/contexts/AuthContext';
-import { baseGradeEstoque, mesmaGradeEstoque, dadosGradeEstoque } from '@/lib/estoqueGrade';
+import { gradeIdEstoque, mesmaGradeEstoque, dadosGradeEstoque } from '@/lib/estoqueGrade';
 import { buscarReposicaoEstoque } from '@/lib/estoqueReposicao';
 
 interface Props { order: Order }
 interface IrmaoGrade {
-  id: string; numero: string; tamanho: string; vendedor: string; data_criacao: string; hora_criacao: string;
+  id: string; numero: string; tamanho: string; vendedor: string;
   sku_estoque: string | null; nome_produto_estoque: string | null; estoque_baixado: boolean;
-  extra_detalhes: Record<string, unknown> | null; historico: unknown;
+  extra_detalhes: Record<string, unknown> | null;
 }
 
 const EstoqueAdminPanel = ({ order }: Props) => {
@@ -26,11 +26,8 @@ const EstoqueAdminPanel = ({ order }: Props) => {
   const [checking, setChecking] = useState(false);
   const [creating, setCreating] = useState(false);
   const [grade, setGrade] = useState<IrmaoGrade[] | null>(null);
-  const origem = {
-    id: order.id, numero: order.numero, tamanho: order.tamanho, vendedor: order.vendedor,
-    data_criacao: order.dataCriacao, hora_criacao: order.horaCriacao,
-    extra_detalhes: order.extraDetalhes, historico: order.historico,
-  };
+  const origem = { id: order.id, numero: order.numero, tamanho: order.tamanho, vendedor: order.vendedor, extra_detalhes: order.extraDetalhes };
+  const gradeId = gradeIdEstoque(origem);
   const canCriar = !order.estoqueBaixado && order.status === 'Baixa Estoque'
     && (order.skuEstoque?.trim() || sku.trim()) && (order.nomeProdutoEstoque?.trim() || nome.trim());
 
@@ -83,14 +80,13 @@ const EstoqueAdminPanel = ({ order }: Props) => {
     setSaving(true);
     try {
       await validar();
-      const base = baseGradeEstoque(origem);
-      if (!base) throw new Error('Este pedido não possui uma grade identificada.');
+      if (!gradeId) throw new Error('Este pedido não possui uma grade identificada.');
       const encontrados: IrmaoGrade[] = [];
       for (let inicio = 0; ; inicio += 1000) {
         const { data, error } = await supabase.from('orders')
-          .select('id, numero, tamanho, vendedor, data_criacao, hora_criacao, sku_estoque, nome_produto_estoque, estoque_baixado, extra_detalhes, historico')
-          .eq('vendedor', 'Estoque').eq('data_criacao', order.dataCriacao)
-          .like('numero', `${base.replace(/[\\%_]/g, '\\$&')}%`).order('id').range(inicio, inicio + 999);
+          .select('id, numero, tamanho, vendedor, sku_estoque, nome_produto_estoque, estoque_baixado, extra_detalhes')
+          .eq('vendedor', 'Estoque').eq('extra_detalhes->>estoque_grade_id', gradeId)
+          .order('id').range(inicio, inicio + 999);
         if (error) throw error;
         encontrados.push(...((data || []) as IrmaoGrade[]).filter(p => mesmaGradeEstoque(origem, p)));
         if ((data || []).length < 1000) break;
@@ -123,12 +119,13 @@ const EstoqueAdminPanel = ({ order }: Props) => {
       {editing ? (
         <div className="grid sm:grid-cols-2 gap-2">
           {(locked || checking) && <div className="sm:col-span-2 flex items-center gap-2 text-muted-foreground"><LockKeyhole size={14} />{checking ? 'Conferindo cadastro…' : 'Produto já existente no estoque — nome, SKU e foto seguem o cadastro oficial.'}</div>}
+          {!locked && !checking && !gradeId && <div className="sm:col-span-2 text-xs text-muted-foreground">Pedido criado antes da edição por grade: altere somente este pedido.</div>}
           <div><label className="text-xs font-semibold mb-1 block">SKU *</label><Input aria-label="SKU do estoque" value={sku} onChange={e => setSku(e.target.value)} disabled={locked || checking || saving} className="h-8 text-xs font-mono" /></div>
           <div><label className="text-xs font-semibold mb-1 block">Nome do produto *</label><Input aria-label="Nome do produto de estoque" value={nome} onChange={e => setNome(e.target.value)} disabled={locked || checking || saving} className="h-8 text-xs" /></div>
           <div className="sm:col-span-2"><label className="text-xs font-semibold mb-1 block">Link da foto *</label><Input aria-label="Link da foto do estoque" value={foto} onChange={e => setFoto(e.target.value)} disabled={locked || checking || saving} className="h-8 text-xs" /></div>
           <div className="sm:col-span-2 flex flex-wrap justify-end gap-2">
             <Button size="sm" variant="ghost" disabled={saving} onClick={() => setEditing(false)}>Cancelar</Button>
-            {!locked && <><Button size="sm" variant="outline" onClick={abrirGrade} disabled={saving || checking || !baseGradeEstoque(origem)}><Grid3X3 size={14} /> Editar todos da mesma grade</Button><Button size="sm" onClick={() => salvar()} disabled={saving || checking}>{saving ? 'Salvando…' : 'Salvar'}</Button></>}
+            {!locked && <>{gradeId && <Button size="sm" variant="outline" onClick={abrirGrade} disabled={saving || checking}><Grid3X3 size={14} /> Editar todos da mesma grade</Button>}<Button size="sm" onClick={() => salvar()} disabled={saving || checking}>{saving ? 'Salvando…' : 'Salvar'}</Button></>}
           </div>
         </div>
       ) : (
