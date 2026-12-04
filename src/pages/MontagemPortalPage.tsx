@@ -315,7 +315,7 @@ const MontagemPortalPage = () => {
             {items.length === 0 ? (
               <p className="text-sm text-muted-foreground py-6 text-center">Nenhum pedido baixado ainda.</p>
             ) : (
-              <div className="max-h-[420px] overflow-y-auto divide-y divide-border">
+              <div className="max-h-[300px] overflow-y-auto overscroll-contain pr-1 divide-y divide-border border border-border rounded-lg px-2">
                 {items.map((it, i) => (
                   <div key={it.id} className="py-2 flex items-center gap-2 text-sm">
                     <span className="w-6 text-right text-muted-foreground font-mono">{i + 1}.</span>
