@@ -140,10 +140,14 @@ const AdminDashboard = () => {
         const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
         if (chartMode === 'dia_semana') {
           const days = rows.filter(r => r.series === 'dia');
-          const weeks = rows.filter(r => r.series === 'semana');
-          setChartData(days.map(d => {
-            const w = weeks.find(x => x.bucket_end === d.bucket_date);
-            return { name: fmt(d.bucket_date), dia: Number(d.vendas), ...(w ? { semana: Number(w.vendas), semanaLabel: `${fmt(w.bucket_date)}–${fmt(w.bucket_end)}` } : {}) };
+          // Semanas do mês: blocos de 7 dias a partir do início (1–7, 8–14, ...); total da semana repetido nos seus dias.
+          const weekTotals: number[] = [];
+          days.forEach((d, i) => { const w = Math.floor(i / 7); weekTotals[w] = (weekTotals[w] || 0) + Number(d.vendas); });
+          setChartData(days.map((d, i) => {
+            const w = Math.floor(i / 7);
+            const first = days[w * 7].bucket_date;
+            const last = days[Math.min(w * 7 + 6, days.length - 1)].bucket_date;
+            return { name: fmt(d.bucket_date), dia: Number(d.vendas), semana: weekTotals[w], semanaLabel: `${w + 1} (${fmt(first)}–${fmt(last)})` };
           }));
         } else {
           setChartData(rows.map(r => ({
@@ -403,6 +407,10 @@ const AdminDashboard = () => {
                   </button>
                 </PopoverTrigger>
                 <PopoverContent className="w-56 p-2 max-h-60 overflow-y-auto">
+                  <div className="flex gap-1 mb-1 pb-1 border-b">
+                    <button type="button" className="flex-1 text-xs font-semibold px-2 py-1 rounded hover:bg-muted" onClick={() => setChartProductFilter(new Set(PROD_PRODUCT_OPTIONS.map(o => o.value)))}>Selecionar todos</button>
+                    <button type="button" className="flex-1 text-xs font-semibold px-2 py-1 rounded hover:bg-muted" onClick={() => setChartProductFilter(new Set())}>Limpar</button>
+                  </div>
                   {PROD_PRODUCT_OPTIONS.map(opt => (
                     <label key={opt.value} className="flex items-center gap-2 p-1.5 hover:bg-muted rounded cursor-pointer text-sm">
                       <Checkbox checked={chartProductFilter.has(opt.value)} onCheckedChange={(checked) => {
@@ -420,6 +428,10 @@ const AdminDashboard = () => {
                   </button>
                 </PopoverTrigger>
                 <PopoverContent className="w-52 p-2 max-h-60 overflow-y-auto">
+                  <div className="flex gap-1 mb-1 pb-1 border-b">
+                    <button type="button" className="flex-1 text-xs font-semibold px-2 py-1 rounded hover:bg-muted" onClick={() => setChartVendedorFilter(new Set(['Estoque', ...vendedores.filter(v => v !== 'Estoque')]))}>Selecionar todos</button>
+                    <button type="button" className="flex-1 text-xs font-semibold px-2 py-1 rounded hover:bg-muted" onClick={() => setChartVendedorFilter(new Set())}>Limpar</button>
+                  </div>
                   {['Estoque', ...vendedores.filter(v => v !== 'Estoque')].map(v => (
                     <label key={v} className="flex items-center gap-2 p-1.5 hover:bg-muted rounded cursor-pointer text-sm">
                       <Checkbox checked={chartVendedorFilter.has(v)} onCheckedChange={(checked) => {
@@ -446,7 +458,7 @@ const AdminDashboard = () => {
                       <Tooltip formatter={(v: number, key: string, item: any) => [v, key === 'semana' ? `Semana ${item?.payload?.semanaLabel ?? ''}` : 'Dia']} />
                       <Legend />
                       <Line type="monotone" dataKey="dia" name="Por dia" stroke="hsl(25 85% 48%)" strokeWidth={2} dot={{ r: 3 }} />
-                      <Line type="monotone" dataKey="semana" name="Por semana" stroke="hsl(210 60% 40%)" strokeWidth={3} connectNulls dot={{ r: 5 }} />
+                      <Line type="stepAfter" dataKey="semana" name="Por semana" stroke="hsl(210 60% 40%)" strokeWidth={3} dot={false} />
                     </>) : (<>
                       <Tooltip formatter={(v: number) => [v, 'Vendas']} />
                       <Line type="monotone" dataKey="vendas" stroke="hsl(25 85% 48%)" strokeWidth={3} dot={{ fill: 'hsl(25 85% 48%)', r: 5 }} />
@@ -499,6 +511,10 @@ const AdminDashboard = () => {
                   </button>
                 </PopoverTrigger>
                 <PopoverContent className="w-56 p-2 max-h-60 overflow-y-auto">
+                  <div className="flex gap-1 mb-1 pb-1 border-b">
+                    <button type="button" className="flex-1 text-xs font-semibold px-2 py-1 rounded hover:bg-muted" onClick={() => setProdProductFilter(new Set(PROD_PRODUCT_OPTIONS.map(o => o.value)))}>Selecionar todos</button>
+                    <button type="button" className="flex-1 text-xs font-semibold px-2 py-1 rounded hover:bg-muted" onClick={() => setProdProductFilter(new Set())}>Limpar</button>
+                  </div>
                   {PROD_PRODUCT_OPTIONS.map(opt => (
                     <label key={opt.value} className="flex items-center gap-2 p-1.5 hover:bg-muted rounded cursor-pointer text-sm">
                       <Checkbox checked={prodProductFilter.has(opt.value)} onCheckedChange={(checked) => {
@@ -516,6 +532,10 @@ const AdminDashboard = () => {
                   </button>
                 </PopoverTrigger>
                 <PopoverContent className="w-48 p-2 max-h-60 overflow-y-auto">
+                  <div className="flex gap-1 mb-1 pb-1 border-b">
+                    <button type="button" className="flex-1 text-xs font-semibold px-2 py-1 rounded hover:bg-muted" onClick={() => setProdVendedorFilter(new Set(vendedores))}>Selecionar todos</button>
+                    <button type="button" className="flex-1 text-xs font-semibold px-2 py-1 rounded hover:bg-muted" onClick={() => setProdVendedorFilter(new Set())}>Limpar</button>
+                  </div>
                   {vendedores.map(v => (
                     <label key={v} className="flex items-center gap-2 p-1.5 hover:bg-muted rounded cursor-pointer text-sm">
                       <Checkbox checked={prodVendedorFilter.has(v)} onCheckedChange={(checked) => {
