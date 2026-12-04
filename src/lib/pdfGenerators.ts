@@ -1175,7 +1175,7 @@ export function agruparBaixaMontagem(items: BaixaMontagemItem[]): BaixaMontagemG
 }
 
 /** Relatório resumido: 1 folha A4 dividida ao meio (Via Montagem / Via 7Estrivos). */
-export function generateBaixaMontagemResumidoPDF(items: BaixaMontagemItem[], operador: string) {
+export function generateBaixaMontagemResumidoPDF(items: BaixaMontagemItem[], operador: string, titulo?: string) {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
@@ -1206,7 +1206,7 @@ export function generateBaixaMontagemResumidoPDF(items: BaixaMontagemItem[], ope
     doc.text('Relatório de Baixa Montagem — 7ESTRIVOS', pageW / 2, y, { align: 'center' });
     y += 4.5;
     doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5);
-    doc.text(`Gerado em: ${nowStr}   •   Operador: ${operador}   •   ${via}`, pageW / 2, y, { align: 'center' });
+    doc.text(`${titulo ? titulo + '   •   ' : ''}Gerado em: ${nowStr}   •   Operador: ${operador}   •   ${via}`, pageW / 2, y, { align: 'center' });
     y += 6;
     doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5);
     doc.text('Qtd', cx.qtd, y); doc.text('Nº pedidos', cx.ped, y); doc.text('Modelo', cx.mod, y);
@@ -1243,7 +1243,7 @@ export function generateBaixaMontagemResumidoPDF(items: BaixaMontagemItem[], ope
   (doc as any).setLineDash([]);
   drawVia(half, 'Via 7Estrivos');
   const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 16);
-  doc.save(`Baixa-Montagem-Resumido-${stamp}.pdf`);
+  doc.save(titulo ? `Baixa-Montagem-Resumido-${titulo.replace(/[^\w-]+/g, '_')}.pdf` : `Baixa-Montagem-Resumido-${stamp}.pdf`);
 }
 
 /** Resumo por semana/mês: lista com divisão por dia + código de barras. Itens com dataBaixa DD/MM/YYYY. */
@@ -1297,8 +1297,16 @@ export function generateBaixaMontagemPeriodoPDF(items: BaixaMontagemItem[], titu
       y += 12;
     }
   }
-  ensure(25);
+  const gruposRes = agruparBaixaMontagem(items);
+  ensure(25 + gruposRes.length * 5);
   y += 2; doc.setLineWidth(0.4); doc.line(margin, y, pageW - margin, y); y += 6;
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+  for (const g of gruposRes) {
+    doc.text(`${g.qtd} × ${g.label === 'ERRO (não cobra)' ? 'ERRO MONTAGEM' : formatCurrency(g.valorUnit) + (g.label ? ` (${g.label})` : '')}`, margin, y);
+    doc.text(g.label === 'ERRO (não cobra)' ? 'não cobrado' : formatCurrency(g.total), pageW - margin, y, { align: 'right' });
+    y += 5;
+  }
+  y += 1; doc.setLineWidth(0.2); doc.line(margin, y, pageW - margin, y); y += 5;
   doc.setFont('helvetica', 'bold'); doc.setFontSize(11);
   doc.text(`TOTAL DE PARES: ${totalPares}`, margin, y);
   doc.text(`TOTAL GERAL  ${formatCurrency(totalGeral)}`, pageW - margin, y, { align: 'right' });

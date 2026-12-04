@@ -3,9 +3,9 @@ import { ptBR } from 'date-fns/locale';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { supabase } from '@/integrations/supabase/client';
-import { generateBaixaMontagemPeriodoPDF, type BaixaMontagemItem } from '@/lib/pdfGenerators';
+import { agruparBaixaMontagem, generateBaixaMontagemPeriodoPDF, generateBaixaMontagemResumidoPDF, type BaixaMontagemItem } from '@/lib/pdfGenerators';
 import { getValorBaixaMontagem } from '@/lib/montagemValores';
-import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, FileText, Loader2 } from 'lucide-react';
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, FileText, ListChecks, Loader2, Search } from 'lucide-react';
 import { toast } from 'sonner';
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -20,6 +20,7 @@ export function MontagemResumoPeriodo({ tipo, operador }: { tipo: 'semana' | 'me
   const [range, setRange] = useState<{ de: string; ate: string; titulo: string } | null>(null);
   const [items, setItems] = useState<BaixaMontagemItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const [busca, setBusca] = useState('');
 
   const carregar = async (de: string, ate: string, titulo: string) => {
     setRange({ de, ate, titulo }); setPickOpen(false); setOpen(true); setLoading(true);
@@ -46,7 +47,11 @@ export function MontagemResumoPeriodo({ tipo, operador }: { tipo: 'semana' | 'me
     carregar(iso(ini), iso(fim), `${MESES[m]} ${ano}`);
   };
 
-  const dias = [...new Set(items.map(i => i.dataBaixa))];
+  const q = busca.trim().toLowerCase().replace(/^#/, '');
+  const visiveis = q ? items.filter(i => String(i.numero).toLowerCase().includes(q) || (i.modelo || '').toLowerCase().includes(q)) : items;
+  const dias = [...new Set(visiveis.map(i => i.dataBaixa))];
+  const grupos = agruparBaixaMontagem(items);
+  const brl = (n: number) => `R$ ${n.toFixed(2).replace('.', ',')}`;
   const total = items.reduce((a, i) => a + (i.erroMontagem ? 0 : i.valorUnit * i.quantidade), 0);
   const pares = items.reduce((a, i) => a + i.quantidade, 0);
 
@@ -92,10 +97,37 @@ export function MontagemResumoPeriodo({ tipo, operador }: { tipo: 'semana' | 'me
             <div className="flex items-center gap-2 text-sm"><Loader2 className="animate-spin" size={14} /> Carregando...</div>
           ) : (
             <>
-              <button onClick={() => generateBaixaMontagemPeriodoPDF(items, range.titulo, operador)} disabled={items.length === 0}
-                className="flex items-center gap-2 bg-primary text-primary-foreground rounded-lg px-4 py-2 font-bold text-sm disabled:opacity-40">
-                <FileText size={16} /> Gerar PDF
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button onClick={() => generateBaixaMontagemPeriodoPDF(items, range.titulo, operador)} disabled={items.length === 0}
+                  className="flex items-center gap-2 bg-primary text-primary-foreground rounded-lg px-4 py-2 font-bold text-sm disabled:opacity-40">
+                  <FileText size={16} /> PDF completo
+                </button>
+                <button onClick={() => generateBaixaMontagemResumidoPDF(items, operador, range.titulo)} disabled={items.length === 0}
+                  className="flex items-center gap-2 bg-secondary text-secondary-foreground rounded-lg px-4 py-2 font-bold text-sm disabled:opacity-40">
+                  <ListChecks size={16} /> PDF resumido
+                </button>
+              </div>
+              {items.length > 0 && (
+                <>
+                  <div className="border border-border rounded-lg p-2 text-xs font-mono space-y-0.5">
+                    {grupos.map(g => {
+                      const erro = g.label === 'ERRO (não cobra)';
+                      return (
+                        <div key={`${g.label}-${g.valorUnit}`} className={`flex justify-between gap-2 ${erro ? 'text-destructive' : g.label ? 'text-primary' : ''}`}>
+                          <span>{g.qtd} × {erro ? 'ERRO MONTAGEM' : `${brl(g.valorUnit)}${g.label ? ` (${g.label} 50%)` : ''}`}</span>
+                          <span>{erro ? 'não cobrado' : brl(g.total)}</span>
+                        </div>
+                      );
+                    })}
+                    <div className="flex justify-between font-bold text-sm pt-1 border-t border-border mt-1"><span>{pares} pares</span><span>TOTAL {brl(total)}</span></div>
+                  </div>
+                  <div className="relative">
+                    <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                    <input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar pedido ou modelo"
+                      className="w-full pl-7 pr-2 py-1.5 rounded border border-border bg-background text-sm" />
+                  </div>
+                </>
+              )}
               {items.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum pedido baixado no período.</p> : (
                 <div className="max-h-[420px] overflow-y-auto text-sm">
                   {dias.map(dia => {
@@ -103,7 +135,7 @@ export function MontagemResumoPeriodo({ tipo, operador }: { tipo: 'semana' | 'me
                     return (
                       <div key={dia}>
                         <div className="bg-muted px-2 py-1 font-bold text-xs sticky top-0">{DIAS[new Date(y, m - 1, d).getDay()]} {dia}</div>
-                        {items.filter(i => i.dataBaixa === dia).map(i => (
+                        {visiveis.filter(i => i.dataBaixa === dia).map(i => (
                           <div key={i.id} className="flex items-center gap-2 py-1.5 px-2 border-b border-border">
                             <span className="font-mono font-bold">#{i.numero}</span>
                             <span className="flex-1 truncate text-xs text-muted-foreground">{i.modelo}{i.conserto1Pe ? ' — CONSERTO 1 PÉ' : ''} · qtd {i.quantidade}</span>
@@ -113,7 +145,7 @@ export function MontagemResumoPeriodo({ tipo, operador }: { tipo: 'semana' | 'me
                       </div>
                     );
                   })}
-                  <div className="flex justify-between font-bold pt-2 px-2"><span>{pares} pares</span><span>R$ {total.toFixed(2).replace('.', ',')}</span></div>
+                  {visiveis.length === 0 && <p className="text-sm text-muted-foreground p-2">Nenhum pedido encontrado.</p>}
                 </div>
               )}
             </>
