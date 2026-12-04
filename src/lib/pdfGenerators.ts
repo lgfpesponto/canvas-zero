@@ -960,9 +960,11 @@ export interface BaixaMontagemItem {
   valorUnit: number;
   erroMontagem: boolean;
   conserto1Pe?: boolean;
+  /** UUID do pedido — usado para o código de barras */
+  id?: string;
 }
 
-export function generateBaixaMontagemPDF(items: BaixaMontagemItem[], operador: string) {
+export function generateBaixaMontagemPDF(items: BaixaMontagemItem[], operador: string, opts?: { save?: boolean }): jsPDF {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageW = doc.internal.pageSize.getWidth();   // 210
   const pageH = doc.internal.pageSize.getHeight();  // 297
@@ -1002,7 +1004,7 @@ export function generateBaixaMontagemPDF(items: BaixaMontagemItem[], operador: s
 
   // Colunas (mm) — sem Qtd; mais espaço entre Nº pedido e Data; modelo largo
   const col = { num: margin, pedido: margin + 8, data: margin + 55, modelo: margin + 88, valor: pageW - margin };
-  const rowH = 5.5;
+  const rowH = 12; // espaço para nº + código de barras sem invadir a linha de baixo
 
   const drawViaHeader = (viaLabel: string, y: number): number => {
     doc.setFont('helvetica', 'bold');
@@ -1059,6 +1061,10 @@ export function generateBaixaMontagemPDF(items: BaixaMontagemItem[], operador: s
       const sub = it.erroMontagem ? 0 : v * q;
       doc.text(String(idx + 1), col.num, y);
       doc.text(String(it.numero), col.pedido, y);
+      try {
+        const bc = barcodeDataUrl(orderBarcodeValue(it.numero, it.id), { width: 1, height: 30 });
+        if (bc) doc.addImage(bc, 'PNG', col.pedido, y + 1, 38, 5);
+      } catch { /* sem barcode */ }
       doc.text(it.dataBaixa || '-', col.data, y);
       const maxModeloW = col.valor - col.modelo - 35;
       const modeloTxt = doc.splitTextToSize(it.modelo || '-', maxModeloW)[0];
@@ -1082,9 +1088,9 @@ export function generateBaixaMontagemPDF(items: BaixaMontagemItem[], operador: s
       }
       doc.setLineWidth(0.1);
       doc.setDrawColor(200, 200, 200);
-      doc.line(margin, y + (it.conserto1Pe ? 5.3 : 1.8), pageW - margin, y + (it.conserto1Pe ? 5.3 : 1.8));
+      doc.line(margin, y + 7.5, pageW - margin, y + 7.5);
       doc.setDrawColor(0, 0, 0);
-      y += rowH + (it.conserto1Pe ? 3.5 : 0);
+      y += rowH;
     });
 
 
@@ -1146,7 +1152,162 @@ export function generateBaixaMontagemPDF(items: BaixaMontagemItem[], operador: s
 
   stampPageNumbers(doc);
   const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 16);
-  doc.save(`Baixa-Montagem-${stamp}.pdf`);
+  if (opts?.save !== false) doc.save(`Baixa-Montagem-${stamp}.pdf`);
+  return doc;
+}
+
+/** Agrupa itens por valor unitário (e tipo erro/conserto) para o relatório resumido. */
+export interface BaixaMontagemGrupo { qtd: number; pedidos: string[]; modelos: string[]; valorUnit: number; total: number; label?: string }
+export function agruparBaixaMontagem(items: BaixaMontagemItem[]): BaixaMontagemGrupo[] {
+  const map = new Map<string, BaixaMontagemGrupo>();
+  for (const it of items) {
+    const q = Math.max(1, Number(it.quantidade) || 1);
+    const v = it.erroMontagem ? 0 : Number(it.valorUnit) || 0;
+    const key = it.erroMontagem ? 'erro' : it.conserto1Pe ? `c${v}` : `n${v}`;
+    const g = map.get(key) || { qtd: 0, pedidos: [], modelos: [], valorUnit: v, total: 0,
+      label: it.erroMontagem ? 'ERRO (não cobra)' : it.conserto1Pe ? 'CONSERTO 1 PÉ' : undefined };
+    g.qtd += q; g.total += v * q; g.pedidos.push(String(it.numero));
+    const m = (it.modelo || '-').trim();
+    if (!g.modelos.includes(m)) g.modelos.push(m);
+    map.set(key, g);
+  }
+  return [...map.values()].sort((a, b) => b.valorUnit - a.valorUnit);
+}
+
+/** Relatório resumido: 1 folha A4 dividida ao meio (Via Montagem / Via 7Estrivos). */
+export function generateBaixaMontagemResumidoPDF(items: BaixaMontagemItem[], operador: string) {
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const pageW = doc.internal.pageSize.getWidth();
+  const pageH = doc.internal.pageSize.getHeight();
+  const margin = 10;
+  const half = pageH / 2;
+  const grupos = agruparBaixaMontagem(items);
+  const totalGeral = grupos.reduce((a, g) => a + g.total, 0);
+  const totalPares = grupos.reduce((a, g) => a + g.qtd, 0);
+  const nowStr = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+  const cx = { qtd: margin, ped: margin + 12, mod: margin + 112, unit: pageW - margin - 28, tot: pageW - margin };
+
+  const drawVia = (top: number, via: string) => {
+    let fs = 7;
+    // reduz fonte se os números de pedidos não couberem na meia folha
+    const fits = (size: number) => {
+      doc.setFontSize(size);
+      let h = 0;
+      for (const g of grupos) {
+        const pl = doc.splitTextToSize(g.pedidos.join(', '), cx.mod - cx.ped - 2).length;
+        const ml = doc.splitTextToSize(g.modelos.join(', ') + (g.label ? ` (${g.label})` : ''), cx.unit - cx.mod - 14).length;
+        h += Math.max(pl, ml) * size * 0.4 + 1.5;
+      }
+      return h <= half - 52;
+    };
+    while (fs > 4.5 && !fits(fs)) fs -= 0.5;
+    let y = top + margin + 3;
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(12);
+    doc.text('Relatório de Baixa Montagem — 7ESTRIVOS', pageW / 2, y, { align: 'center' });
+    y += 4.5;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5);
+    doc.text(`Gerado em: ${nowStr}   •   Operador: ${operador}   •   ${via}`, pageW / 2, y, { align: 'center' });
+    y += 6;
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5);
+    doc.text('Qtd', cx.qtd, y); doc.text('Nº pedidos', cx.ped, y); doc.text('Modelo', cx.mod, y);
+    doc.text('Valor unit.', cx.unit, y, { align: 'right' }); doc.text('Total', cx.tot, y, { align: 'right' });
+    y += 1.5; doc.setLineWidth(0.3); doc.line(margin, y, pageW - margin, y); y += 3.5;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(fs);
+    const lh = fs * 0.4;
+    for (const g of grupos) {
+      const pl = doc.splitTextToSize(g.pedidos.join(', '), cx.mod - cx.ped - 2);
+      const ml = doc.splitTextToSize(g.modelos.join(', ') + (g.label ? ` (${g.label})` : ''), cx.unit - cx.mod - 14);
+      doc.text(String(g.qtd), cx.qtd, y);
+      doc.text(pl, cx.ped, y);
+      doc.text(ml, cx.mod, y);
+      doc.text(formatCurrency(g.valorUnit), cx.unit, y, { align: 'right' });
+      doc.text(formatCurrency(g.total), cx.tot, y, { align: 'right' });
+      y += Math.max(pl.length, ml.length) * lh;
+      doc.setLineWidth(0.1); doc.setDrawColor(200, 200, 200);
+      doc.line(margin, y - lh + 1.2, pageW - margin, y - lh + 1.2); doc.setDrawColor(0, 0, 0);
+      y += 1.5;
+    }
+    y += 2; doc.setLineWidth(0.4); doc.line(margin, y, pageW - margin, y); y += 5;
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
+    doc.text(`TOTAL DE PARES: ${totalPares}`, margin, y);
+    doc.text(`TOTAL GERAL  ${formatCurrency(totalGeral)}`, pageW - margin, y, { align: 'right' });
+    const sy = top + half - margin - 2;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+    doc.text('Assinatura: ______________________________________', margin, sy);
+    doc.text('Data: ____/____/______', pageW - margin - 45, sy);
+  };
+
+  drawVia(0, 'Via Montagem');
+  (doc as any).setLineDash([2, 2]); doc.setLineWidth(0.2);
+  doc.line(margin, half, pageW - margin, half);
+  (doc as any).setLineDash([]);
+  drawVia(half, 'Via 7Estrivos');
+  const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 16);
+  doc.save(`Baixa-Montagem-Resumido-${stamp}.pdf`);
+}
+
+/** Resumo por semana/mês: lista com divisão por dia + código de barras. Itens com dataBaixa DD/MM/YYYY. */
+export function generateBaixaMontagemPeriodoPDF(items: BaixaMontagemItem[], titulo: string, operador: string) {
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const pageW = doc.internal.pageSize.getWidth();
+  const pageH = doc.internal.pageSize.getHeight();
+  const margin = 15;
+  const nowStr = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+  const col = { num: margin, pedido: margin + 8, modelo: margin + 60, valor: pageW - margin };
+  const header = (cont: boolean) => {
+    let y = margin + 3;
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(13);
+    doc.text('Relatório de Baixa Montagem — 7ESTRIVOS', pageW / 2, y, { align: 'center' }); y += 5;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
+    doc.text(`${titulo}${cont ? ' (cont.)' : ''}   •   Gerado em: ${nowStr}   •   Operador: ${operador}`, pageW / 2, y, { align: 'center' });
+    return y + 7;
+  };
+  let y = header(false);
+  const ensure = (h: number) => { if (y + h > pageH - margin) { doc.addPage(); y = header(true); } };
+  const porDia = new Map<string, BaixaMontagemItem[]>();
+  for (const it of items) { const k = it.dataBaixa || '-'; porDia.set(k, [...(porDia.get(k) || []), it]); }
+  const dias = [...porDia.keys()].sort((a, b) => a.split('/').reverse().join('').localeCompare(b.split('/').reverse().join('')));
+  const nomes = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+  let idx = 0, totalGeral = 0, totalPares = 0;
+  for (const dia of dias) {
+    const [dd, mm, yy] = dia.split('/').map(Number);
+    const dow = dd ? nomes[new Date(yy, mm - 1, dd).getDay()] : '';
+    ensure(20);
+    doc.setFillColor(235, 235, 235); doc.rect(margin, y - 4, pageW - 2 * margin, 6, 'F');
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(9);
+    doc.text(`${dow} ${dia}`, margin + 2, y);
+    y += 6;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
+    for (const it of porDia.get(dia)!) {
+      ensure(12);
+      const q = Math.max(1, Number(it.quantidade) || 1);
+      const v = it.erroMontagem ? 0 : Number(it.valorUnit) || 0;
+      totalGeral += v * q; totalPares += q; idx++;
+      doc.text(String(idx), col.num, y);
+      doc.text(String(it.numero), col.pedido, y);
+      try {
+        const bc = barcodeDataUrl(orderBarcodeValue(it.numero, it.id), { width: 1, height: 30 });
+        if (bc) doc.addImage(bc, 'PNG', col.pedido, y + 1, 38, 5);
+      } catch { /* sem barcode */ }
+      const mod = doc.splitTextToSize((it.modelo || '-') + (it.conserto1Pe && !it.erroMontagem ? ' — CONSERTO 1 PÉ (50%)' : ''), col.valor - col.modelo - 40)[0];
+      doc.text(mod, col.modelo, y);
+      doc.text(it.erroMontagem ? 'ERRO' : (q > 1 ? `${q} × ${formatCurrency(v)} = ${formatCurrency(v * q)}` : formatCurrency(v)), col.valor, y, { align: 'right' });
+      doc.setLineWidth(0.1); doc.setDrawColor(200, 200, 200);
+      doc.line(margin, y + 7.5, pageW - margin, y + 7.5); doc.setDrawColor(0, 0, 0);
+      y += 12;
+    }
+  }
+  ensure(25);
+  y += 2; doc.setLineWidth(0.4); doc.line(margin, y, pageW - margin, y); y += 6;
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(11);
+  doc.text(`TOTAL DE PARES: ${totalPares}`, margin, y);
+  doc.text(`TOTAL GERAL  ${formatCurrency(totalGeral)}`, pageW - margin, y, { align: 'right' });
+  y += 12;
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+  doc.text('Assinatura: ______________________________________', margin, y);
+  doc.text('Data: ____/____/______', pageW - margin - 50, y);
+  stampPageNumbers(doc);
+  doc.save(`Baixa-Montagem-${titulo.replace(/[^\w-]+/g, '_')}.pdf`);
 }
 
 /**

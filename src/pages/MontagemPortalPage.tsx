@@ -4,9 +4,10 @@ import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchOrderByScan } from '@/hooks/useOrders';
 import { JustificativaDialog } from '@/components/JustificativaDialog';
-import { generateBaixaMontagemPDF, type BaixaMontagemItem } from '@/lib/pdfGenerators';
+import { generateBaixaMontagemPDF, generateBaixaMontagemResumidoPDF, type BaixaMontagemItem } from '@/lib/pdfGenerators';
+import { MontagemResumoPeriodo } from '@/components/montagem/MontagemResumoPeriodo';
 import { getValorBaixaMontagem } from '@/lib/montagemValores';
-import { ScanBarcode, LogOut, FileText, Loader2, X, RotateCcw, CheckCircle2 } from 'lucide-react';
+import { ScanBarcode, LogOut, FileText, Mail, ListChecks, Loader2, X, RotateCcw, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 import logo from '@/assets/logo-7estrivos.png';
 
@@ -56,6 +57,7 @@ const MontagemPortalPage = () => {
 
   const [pendingRemove, setPendingRemove] = useState<ScannedItem | null>(null);
   const [confirmNova, setConfirmNova] = useState(false);
+  const [emailOpen, setEmailOpen] = useState(false);
 
   const refocus = useCallback(() => {
     requestAnimationFrame(() => {
@@ -165,9 +167,32 @@ const MontagemPortalPage = () => {
     toast.success(`${it.numero} devolvido para ${destino}`);
   };
 
+  const toPdfItems = (): BaixaMontagemItem[] => items.map(it => ({
+      id: it.id,
+      numero: it.numero,
+      modelo: it.modelo,
+      dataBaixa: it.dataBaixa,
+      quantidade: it.quantidade,
+      valorUnit: it.valorUnit,
+      erroMontagem: it.erroMontagem,
+      conserto1Pe: it.conserto1Pe,
+    }));
+  const imprimirResumido = () => {
+    if (items.length === 0) { toast.info('Nada para imprimir.'); return; }
+    generateBaixaMontagemResumidoPDF(toPdfItems(), user?.nomeCompleto || 'Montagem');
+  };
+  const emailMensagem = `Boa tarde, segue o resumo da produção entregue hoje ${todayBR()} em pdf da Montagem.`;
+  const enviarEmail = () => {
+    generateBaixaMontagemPDF(toPdfItems(), user?.nomeCompleto || 'Montagem');
+    const subject = encodeURIComponent(`Resumo da produção — Montagem ${todayBR()}`);
+    window.location.href = `mailto:lgfpesponto@gmail.com?subject=${subject}&body=${encodeURIComponent(emailMensagem)}`;
+    setEmailOpen(false);
+    toast.info('PDF baixado. Anexe o arquivo no e-mail que abriu.');
+  };
   const imprimir = () => {
     if (items.length === 0) { toast.info('Nada para imprimir.'); return; }
     const pdfItems: BaixaMontagemItem[] = items.map(it => ({
+      id: it.id,
       numero: it.numero,
       modelo: it.modelo,
       dataBaixa: it.dataBaixa,
@@ -333,22 +358,35 @@ const MontagemPortalPage = () => {
         </div>
 
         {/* Ações */}
-        <section className="bg-card rounded-2xl border-2 border-border shadow-md p-4 flex flex-col md:flex-row gap-3">
-          <button
-            onClick={imprimir}
-            disabled={items.length === 0}
-            className="flex-1 flex items-center justify-center gap-2 bg-primary hover:opacity-90 text-primary-foreground rounded-xl px-6 py-3 font-bold disabled:opacity-40"
-          >
-            <FileText size={18} /> IMPRIMIR RELATÓRIO (2 VIAS)
+        <section className="bg-card rounded-2xl border-2 border-border shadow-md p-4 space-y-3">
+          <div>
+            <h3 className="font-bold flex items-center gap-2 mb-2"><FileText size={18} /> Relatório completo</h3>
+            <div className="flex flex-col md:flex-row gap-3">
+              <button onClick={imprimir} disabled={items.length === 0}
+                className="flex-1 flex items-center justify-center gap-2 bg-primary hover:opacity-90 text-primary-foreground rounded-xl px-6 py-3 font-bold disabled:opacity-40">
+                <FileText size={18} /> IMPRIMIR PDF (2 VIAS)
+              </button>
+              <button onClick={() => setEmailOpen(true)} disabled={items.length === 0}
+                className="flex-1 flex items-center justify-center gap-2 bg-primary/10 hover:bg-primary/20 text-primary border-2 border-primary rounded-xl px-6 py-3 font-bold disabled:opacity-40">
+                <Mail size={18} /> ENVIAR POR E-MAIL
+              </button>
+            </div>
+          </div>
+          <button onClick={imprimirResumido} disabled={items.length === 0}
+            className="w-full flex items-center justify-center gap-2 bg-secondary hover:opacity-90 text-secondary-foreground rounded-xl px-6 py-3 font-bold disabled:opacity-40">
+            <ListChecks size={18} /> RELATÓRIO RESUMIDO
           </button>
           <button
             onClick={() => setConfirmNova(true)}
             disabled={items.length === 0}
-            className="flex-1 flex items-center justify-center gap-2 bg-muted hover:bg-muted/80 text-foreground rounded-xl px-6 py-3 font-bold disabled:opacity-40"
+            className="w-full flex items-center justify-center gap-2 bg-muted hover:bg-muted/80 text-foreground rounded-xl px-6 py-3 font-bold disabled:opacity-40"
           >
             <RotateCcw size={18} /> NOVA BAIXA (zerar lista)
           </button>
         </section>
+
+        <MontagemResumoPeriodo tipo="semana" operador={user?.nomeCompleto || 'Montagem'} />
+        <MontagemResumoPeriodo tipo="mes" operador={user?.nomeCompleto || 'Montagem'} />
       </main>
 
       <JustificativaDialog
@@ -358,6 +396,21 @@ const MontagemPortalPage = () => {
         onConfirm={confirmarRemover}
         onCancel={() => setPendingRemove(null)}
       />
+
+      {emailOpen && (
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+          <div className="bg-card rounded-xl p-6 max-w-md w-full space-y-3 border-2 border-border">
+            <h3 className="font-bold text-lg">Enviar relatório por e-mail</h3>
+            <div className="text-sm"><span className="font-bold">Para:</span> lgfpesponto@gmail.com</div>
+            <div className="text-sm rounded bg-muted p-3">{emailMensagem}</div>
+            <div className="text-xs text-muted-foreground">📎 Anexo: relatório completo em PDF. O PDF é baixado e o seu e-mail abre com a mensagem pronta — anexe o arquivo baixado e envie.</div>
+            <div className="flex justify-end gap-2">
+              <button onClick={() => setEmailOpen(false)} className="px-4 py-2 rounded bg-muted text-foreground font-bold text-sm">Cancelar</button>
+              <button onClick={enviarEmail} className="px-4 py-2 rounded bg-primary text-primary-foreground font-bold text-sm">Enviar</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {confirmNova && (
         <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">

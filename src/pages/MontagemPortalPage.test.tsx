@@ -9,7 +9,7 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({
 }) }));
 vi.mock('@/hooks/useOrders', () => ({ fetchOrderByScan: mocks.scan }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: mocks.rpc } }));
-vi.mock('@/lib/pdfGenerators', () => ({ generateBaixaMontagemPDF: mocks.pdf }));
+vi.mock('@/lib/pdfGenerators', () => ({ generateBaixaMontagemPDF: mocks.pdf, generateBaixaMontagemResumidoPDF: vi.fn(), generateBaixaMontagemPeriodoPDF: vi.fn() }));
 vi.mock('sonner', () => ({ toast: { info: vi.fn(), success: vi.fn(), error: vi.fn() } }));
 beforeEach(() => { vi.clearAllMocks(); });
 afterEach(cleanup);
@@ -26,8 +26,8 @@ describe('baixa montagem encaminha a cobrança correta ao relatório', () => {
     fireEvent.click(screen.getByRole('button', { name: /COMEÇAR BAIXA/ }));
     fireEvent.change(screen.getByPlaceholderText('Toque aqui e comece'), { target: { value: 'PEDIDO01' } });
     fireEvent.keyDown(screen.getByPlaceholderText('Toque aqui e comece'), { key: 'Enter' });
-    await waitFor(() => expect(screen.getByRole('button', { name: /IMPRIMIR RELATÓRIO/ })).toBeEnabled());
-    fireEvent.click(screen.getByRole('button', { name: /IMPRIMIR RELATÓRIO/ }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /IMPRIMIR PDF/ })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: /IMPRIMIR PDF/ }));
     expect(mocks.rpc).toHaveBeenCalledWith('montagem_baixar_pedido', { _order_id: 'pedido-1' });
     expect(mocks.pdf).toHaveBeenCalledWith([expect.objectContaining({
       numero: 'PEDIDO01', modelo: 'City', quantidade: 2, valorUnit: valor, conserto1Pe: conserto, erroMontagem: erro,
