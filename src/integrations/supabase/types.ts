@@ -2020,6 +2020,52 @@ export type Database = {
           },
         ]
       }
+      nfe_transportadoras: {
+        Row: {
+          cnpj: string
+          created_at: string
+          endereco: string
+          id: string
+          ie: string
+          municipio: string
+          placa: string
+          razao: string
+          rntc: string
+          uf: string
+          ufPlaca: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cnpj: string
+          created_at?: string
+          endereco?: string
+          id?: string
+          ie?: string
+          municipio?: string
+          placa?: string
+          razao: string
+          rntc?: string
+          uf?: string
+          ufPlaca?: string
+          updated_at?: string
+        }
+        Update: {
+          cnpj?: string
+          created_at?: string
+          endereco?: string
+          id?: string
+          ie?: string
+          municipio?: string
+          placa?: string
+          razao?: string
+          rntc?: string
+          uf?: string
+          ufPlaca?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       nfe_tributacao_referencias: {
         Row: {
           aliq_cofins: number | null
