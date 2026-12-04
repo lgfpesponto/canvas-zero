@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { BarChart3, DollarSign, AlertTriangle, AlignStartVertical, Check, ChevronDown, ChevronUp, Trash2, HardDrive, Loader2, Wallet, X } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Progress } from '@/components/ui/progress';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import SpecializedReports from '@/components/SpecializedReports';
 import SoladoBoard from '@/components/SoladoBoard';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -23,6 +23,7 @@ import { LoadingValue } from '@/components/ui/LoadingValue';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Order } from '@/contexts/AuthContext';
 import { getOrderDeadlineInfo, FINAL_STAGES, isAlertOrder } from '@/lib/orderDeadline';
+import { last12MonthsRange, resolveSalesChartMode } from '@/lib/salesChartPeriod';
 
 const fadeIn = {
   hidden: { opacity: 0, y: 20 },
@@ -34,10 +35,12 @@ const AdminDashboard = () => {
   const isAdminMaster = role === 'admin_master';
 
   // Local state
-  const [chartPeriod, setChartPeriod] = useState<'dia' | 'semana' | 'mes' | 'ano'>('mes');
+  const [chartRangeMode, setChartRangeMode] = useState<'12m' | 'custom'>('12m');
+  const [customStart, setCustomStart] = useState(() => last12MonthsRange().start);
+  const [customEnd, setCustomEnd] = useState(() => last12MonthsRange().end);
   const [receberVendedor, setReceberVendedor] = useState('todos');
-  const [chartProductFilter, setChartProductFilter] = useState('todos');
-  const [chartVendedorFilter, setChartVendedorFilter] = useState('todos');
+  const [chartProductFilter, setChartProductFilter] = useState<Set<string>>(new Set());
+  const [chartVendedorFilter, setChartVendedorFilter] = useState<Set<string>>(new Set());
   const [prodProductFilter, setProdProductFilter] = useState<Set<string>>(new Set());
   const [prodVendedorFilter, setProdVendedorFilter] = useState<Set<string>>(new Set());
   const [checkedAlertIds, setCheckedAlertIds] = useState<Set<string>>(() => {
@@ -56,7 +59,7 @@ const AdminDashboard = () => {
   const [pendingLoading, setPendingLoading] = useState(true);
   const [productionCounts, setProductionCounts] = useState<{ in_production: number; total: number } | null>(null);
   const [productionLoading, setProductionLoading] = useState(true);
-  const [chartData, setChartData] = useState<{ name: string; vendas: number }[] | null>(null);
+  const [chartData, setChartData] = useState<{ name: string; vendas?: number; dia?: number; semana?: number }[] | null>(null);
   const [chartLoading, setChartLoading] = useState(true);
   const [vendedores, setVendedores] = useState<string[]>([]);
   const [comprovantesRevendedor, setComprovantesRevendedor] = useState<{ count: number; total: number } | null>(null);
@@ -114,22 +117,46 @@ const AdminDashboard = () => {
   }, [prodProductFilter, prodVendedorFilter]);
 
   // Fetch chart data via RPC
+  const chartRange = chartRangeMode === '12m' ? last12MonthsRange() : { start: customStart, end: customEnd };
+  const chartRangeValid = !!chartRange.start && !!chartRange.end && chartRange.start <= chartRange.end;
+  const chartMode = chartRangeValid ? resolveSalesChartMode(chartRange.start, chartRange.end) : 'mes';
   useEffect(() => {
+    if (!isAdminMaster || !chartRangeValid) { setChartLoading(false); return; }
+    let cancelled = false;
     setChartLoading(true);
     (async () => {
       try {
-        const vendor = chartVendedorFilter === 'todos' ? null : chartVendedorFilter;
-        const { data } = await supabase.rpc('get_sales_chart', {
-          period: chartPeriod,
-          product_filter: chartProductFilter,
-          vendor_filter: vendor,
+        const { data, error } = await supabase.rpc('get_sales_chart_admin' as any, {
+          start_date: chartRange.start,
+          end_date: chartRange.end,
+          bucket_mode: chartMode,
+          vendors: chartVendedorFilter.size > 0 ? [...chartVendedorFilter] : null,
+          products: chartProductFilter.size > 0 ? [...chartProductFilter] : null,
         });
-        setChartData(data ? data.map((d: any) => ({ name: d.label, vendas: Number(d.vendas) })) : []);
+        if (cancelled) return;
+        if (error) { toast.error('Erro ao carregar gráfico: ' + error.message); setChartData([]); return; }
+        const rows = (data as any[]) || [];
+        const fmt = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+        const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+        if (chartMode === 'dia_semana') {
+          const days = rows.filter(r => r.series === 'dia');
+          const weeks = rows.filter(r => r.series === 'semana');
+          setChartData(days.map(d => {
+            const w = weeks.find(x => x.bucket_end === d.bucket_date);
+            return { name: fmt(d.bucket_date), dia: Number(d.vendas), ...(w ? { semana: Number(w.vendas), semanaLabel: `${fmt(w.bucket_date)}–${fmt(w.bucket_end)}` } : {}) };
+          }));
+        } else {
+          setChartData(rows.map(r => ({
+            name: chartMode === 'ano' ? r.bucket_date.slice(0, 4) : `${MESES[Number(r.bucket_date.slice(5, 7)) - 1]}/${r.bucket_date.slice(2, 4)}`,
+            vendas: Number(r.vendas),
+          })));
+        }
       } finally {
-        setChartLoading(false);
+        if (!cancelled) setChartLoading(false);
       }
     })();
-  }, [chartPeriod, chartProductFilter, chartVendedorFilter]);
+    return () => { cancelled = true; };
+  }, [isAdminMaster, chartRangeValid, chartRange.start, chartRange.end, chartMode, chartProductFilter, chartVendedorFilter]);
 
   // Fetch comprovantes pendentes do revendedor (apenas admin_master)
   const fetchComprovantesPendentes = useCallback(async () => {
@@ -352,35 +379,57 @@ const AdminDashboard = () => {
                 <BarChart3 className="text-primary" size={22} /> Quantidade de vendas
               </h2>
             </div>
-            <div className="flex gap-2 mb-4 flex-wrap">
-              {(['dia', 'semana', 'mes', 'ano'] as const).map((p) =>
-                <button key={p} onClick={() => setChartPeriod(p)}
-                  className={`px-3 py-1.5 rounded-md text-xs font-bold uppercase tracking-wider transition-colors ${chartPeriod === p ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-primary/10'}`}>
-                  {p === 'mes' ? 'Mês' : p}
+            <div className="flex gap-2 mb-4 flex-wrap items-center">
+              {([['12m', 'Últimos 12 meses'], ['custom', 'Personalizado']] as const).map(([v, label]) =>
+                <button key={v} onClick={() => setChartRangeMode(v)}
+                  className={`px-3 py-1.5 rounded-md text-xs font-bold uppercase tracking-wider transition-colors ${chartRangeMode === v ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-primary/10'}`}>
+                  {label}
                 </button>
               )}
+              {chartRangeMode === 'custom' && (
+                <div className="flex gap-2 items-center text-xs">
+                  <input type="date" aria-label="Data inicial" value={customStart} onChange={e => setCustomStart(e.target.value)} className="rounded-md border border-input bg-background px-2 py-1" />
+                  <span>até</span>
+                  <input type="date" aria-label="Data final" value={customEnd} onChange={e => setCustomEnd(e.target.value)} className="rounded-md border border-input bg-background px-2 py-1" />
+                </div>
+              )}
             </div>
+            {!chartRangeValid && <p className="text-xs text-destructive mb-2">A data final precisa ser igual ou depois da inicial.</p>}
             <div className="flex gap-2 mb-4 flex-wrap">
-              <Select value={chartProductFilter} onValueChange={setChartProductFilter}>
-                <SelectTrigger className="w-40">
-                  <SelectValue placeholder="Todos produtos" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="todos">Todos produtos</SelectItem>
-                  <SelectItem value="bota">Bota</SelectItem>
-                  <SelectItem value="regata">Regata</SelectItem>
-                  <SelectItem value="bota_pronta_entrega">Bota P.E.</SelectItem>
-                </SelectContent>
-              </Select>
-              <Select value={chartVendedorFilter} onValueChange={setChartVendedorFilter}>
-                <SelectTrigger className="w-48">
-                  <SelectValue placeholder="Todos vendedores" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="todos">Todos vendedores</SelectItem>
-                  {vendedores.map((v) => <SelectItem key={v} value={v}>{v}</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button className="px-3 py-1.5 rounded-md text-xs font-bold uppercase tracking-wider bg-muted text-muted-foreground hover:bg-primary/10 transition-colors flex items-center gap-1">
+                    Produtos {chartProductFilter.size > 0 ? `(${chartProductFilter.size})` : '(todos)'} <ChevronDown size={14} />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent className="w-56 p-2 max-h-60 overflow-y-auto">
+                  {PROD_PRODUCT_OPTIONS.map(opt => (
+                    <label key={opt.value} className="flex items-center gap-2 p-1.5 hover:bg-muted rounded cursor-pointer text-sm">
+                      <Checkbox checked={chartProductFilter.has(opt.value)} onCheckedChange={(checked) => {
+                        setChartProductFilter(prev => { const next = new Set(prev); checked ? next.add(opt.value) : next.delete(opt.value); return next; });
+                      }} />
+                      {opt.label}
+                    </label>
+                  ))}
+                </PopoverContent>
+              </Popover>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button className="px-3 py-1.5 rounded-md text-xs font-bold uppercase tracking-wider bg-muted text-muted-foreground hover:bg-primary/10 transition-colors flex items-center gap-1">
+                    Vendedores {chartVendedorFilter.size > 0 ? `(${chartVendedorFilter.size})` : '(todos)'} <ChevronDown size={14} />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent className="w-52 p-2 max-h-60 overflow-y-auto">
+                  {['Estoque', ...vendedores.filter(v => v !== 'Estoque')].map(v => (
+                    <label key={v} className="flex items-center gap-2 p-1.5 hover:bg-muted rounded cursor-pointer text-sm">
+                      <Checkbox checked={chartVendedorFilter.has(v)} onCheckedChange={(checked) => {
+                        setChartVendedorFilter(prev => { const next = new Set(prev); checked ? next.add(v) : next.delete(v); return next; });
+                      }} />
+                      {v === 'Estoque' ? 'Estoque (produzido)' : v}
+                    </label>
+                  ))}
+                </PopoverContent>
+              </Popover>
             </div>
             <div className="h-64">
               {chartLoading && !chartData ? (
@@ -393,8 +442,15 @@ const AdminDashboard = () => {
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(30 20% 80%)" />
                     <XAxis dataKey="name" tick={{ fontSize: 12, fill: 'hsl(20 10% 40%)' }} />
                     <YAxis tick={{ fontSize: 12, fill: 'hsl(20 10% 40%)' }} />
-                    <Tooltip formatter={(v: number) => [v, 'Vendas']} />
-                    <Line type="monotone" dataKey="vendas" stroke="hsl(25 85% 48%)" strokeWidth={3} dot={{ fill: 'hsl(25 85% 48%)', r: 5 }} />
+                    {chartMode === 'dia_semana' ? (<>
+                      <Tooltip formatter={(v: number, key: string, item: any) => [v, key === 'semana' ? `Semana ${item?.payload?.semanaLabel ?? ''}` : 'Dia']} />
+                      <Legend />
+                      <Line type="monotone" dataKey="dia" name="Por dia" stroke="hsl(25 85% 48%)" strokeWidth={2} dot={{ r: 3 }} />
+                      <Line type="monotone" dataKey="semana" name="Por semana" stroke="hsl(210 60% 40%)" strokeWidth={3} connectNulls dot={{ r: 5 }} />
+                    </>) : (<>
+                      <Tooltip formatter={(v: number) => [v, 'Vendas']} />
+                      <Line type="monotone" dataKey="vendas" stroke="hsl(25 85% 48%)" strokeWidth={3} dot={{ fill: 'hsl(25 85% 48%)', r: 5 }} />
+                    </>)}
                   </LineChart>
                 </ResponsiveContainer>
               )}

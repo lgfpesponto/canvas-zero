@@ -22,3 +22,4 @@
 - Purchase list filtering is isolated in `src/lib/fiscal/comprasFiltros.ts`; list criteria never become DF-e distribution parameters because SEFAZ supports NSU or access-key lookup, not supplier/date filters.
 - Purchase bulk actions retain selection across filters/pages, send science sequentially through the existing proxy, and delete only selected local records through admin-master RLS after confirmation; this avoids concurrent fiscal calls and unintended deletion.
 - Calculator surcharge split (base vs. post-tariff add-ons, including current and legacy development fields) lives in `src/lib/calcAdicionais.ts`; keeps the rule testable and shared by live pricing and saved-quote recalculation.
+- Admin sales chart period bucketing lives in `src/lib/salesChartPeriod.ts`, while `get_sales_chart_admin` checks admin_master and aggregates server-side; the seller dashboard keeps `get_sales_chart` unchanged.
