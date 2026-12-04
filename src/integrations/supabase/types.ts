@@ -3852,6 +3852,18 @@ export type Database = {
         Returns: number
       }
       montagem_baixar_pedido: { Args: { _order_id: string }; Returns: Json }
+      montagem_baixas_periodo: {
+        Args: { _ate: string; _de: string }
+        Returns: {
+          conserto_1pe: boolean
+          data_baixa: string
+          erro_montagem: boolean
+          id: string
+          modelo: string
+          numero: string
+          quantidade: number
+        }[]
+      }
       montagem_marcar_conserto: {
         Args: { _destino: string; _motivo?: string; _order_id: string }
         Returns: Json
