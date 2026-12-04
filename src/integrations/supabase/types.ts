@@ -3833,6 +3833,10 @@ export type Database = {
         Returns: number
       }
       montagem_baixar_pedido: { Args: { _order_id: string }; Returns: Json }
+      montagem_marcar_conserto: {
+        Args: { _destino: string; _motivo?: string; _order_id: string }
+        Returns: Json
+      }
       montagem_marcar_erro: {
         Args: { _destino: string; _motivo?: string; _order_id: string }
         Returns: Json
