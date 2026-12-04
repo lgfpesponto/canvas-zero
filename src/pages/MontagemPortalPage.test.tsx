@@ -9,7 +9,7 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({
 }) }));
 vi.mock('@/hooks/useOrders', () => ({ fetchOrderByScan: mocks.scan }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: mocks.rpc } }));
-vi.mock('@/lib/pdfGenerators', () => ({ generateBaixaMontagemPDF: mocks.pdf, generateBaixaMontagemResumidoPDF: vi.fn(), generateBaixaMontagemPeriodoPDF: vi.fn() }));
+vi.mock('@/lib/pdfGenerators', () => ({ generateBaixaMontagemPDF: mocks.pdf, generateBaixaMontagemResumidoPDF: vi.fn(), generateBaixaMontagemResumidoPeriodoPDF: vi.fn(), generateBaixaMontagemPeriodoPDF: vi.fn(), agruparBaixaMontagem: () => [] }));
 vi.mock('sonner', () => ({ toast: { info: vi.fn(), success: vi.fn(), error: vi.fn() } }));
 beforeEach(() => { vi.clearAllMocks(); });
 afterEach(cleanup);

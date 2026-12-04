@@ -3,7 +3,7 @@ import { ptBR } from 'date-fns/locale';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { supabase } from '@/integrations/supabase/client';
-import { agruparBaixaMontagem, generateBaixaMontagemPeriodoPDF, generateBaixaMontagemResumidoPDF, type BaixaMontagemItem } from '@/lib/pdfGenerators';
+import { agruparBaixaMontagem, generateBaixaMontagemPeriodoPDF, generateBaixaMontagemResumidoPeriodoPDF, type BaixaMontagemItem } from '@/lib/pdfGenerators';
 import { getValorBaixaMontagem } from '@/lib/montagemValores';
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, FileText, ListChecks, Loader2, Search } from 'lucide-react';
 import { toast } from 'sonner';
@@ -102,7 +102,7 @@ export function MontagemResumoPeriodo({ tipo, operador }: { tipo: 'semana' | 'me
                   className="flex items-center gap-2 bg-primary text-primary-foreground rounded-lg px-4 py-2 font-bold text-sm disabled:opacity-40">
                   <FileText size={16} /> PDF completo
                 </button>
-                <button onClick={() => generateBaixaMontagemResumidoPDF(items, operador, range.titulo)} disabled={items.length === 0}
+                <button onClick={() => generateBaixaMontagemResumidoPeriodoPDF(items, operador, range.titulo)} disabled={items.length === 0}
                   className="flex items-center gap-2 bg-secondary text-secondary-foreground rounded-lg px-4 py-2 font-bold text-sm disabled:opacity-40">
                   <ListChecks size={16} /> PDF resumido
                 </button>

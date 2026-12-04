@@ -1246,6 +1246,81 @@ export function generateBaixaMontagemResumidoPDF(items: BaixaMontagemItem[], ope
   doc.save(titulo ? `Baixa-Montagem-Resumido-${titulo.replace(/[^\w-]+/g, '_')}.pdf` : `Baixa-Montagem-Resumido-${stamp}.pdf`);
 }
 
+/** PDF resumido de semana/mês: via única, tabela continua em quantas folhas precisar. */
+export function generateBaixaMontagemResumidoPeriodoPDF(items: BaixaMontagemItem[], operador: string, titulo: string) {
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const pageW = doc.internal.pageSize.getWidth();
+  const pageH = doc.internal.pageSize.getHeight();
+  const margin = 12;
+  const grupos = agruparBaixaMontagem(items);
+  const totalGeral = grupos.reduce((a, g) => a + g.total, 0);
+  const totalPares = grupos.reduce((a, g) => a + g.qtd, 0);
+  const nowStr = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+  const cx = { qtd: margin, ped: margin + 12, mod: margin + 112, unit: pageW - margin - 28, tot: pageW - margin };
+  const fs = 8, lh = fs * 0.42;
+  const header = (cont: boolean) => {
+    let y = margin + 3;
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(12);
+    doc.text('Relatório de Baixa Montagem — 7ESTRIVOS', pageW / 2, y, { align: 'center' });
+    y += 4.5;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5);
+    doc.text(`${titulo}${cont ? ' (cont.)' : ''}   •   Gerado em: ${nowStr}   •   Operador: ${operador}`, pageW / 2, y, { align: 'center' });
+    y += 6;
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5);
+    doc.text('Qtd', cx.qtd, y); doc.text('Nº pedidos', cx.ped, y); doc.text('Modelo', cx.mod, y);
+    doc.text('Valor unit.', cx.unit, y, { align: 'right' }); doc.text('Total', cx.tot, y, { align: 'right' });
+    y += 1.5; doc.setLineWidth(0.3); doc.line(margin, y, pageW - margin, y); y += 3.5;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(fs);
+    return y;
+  };
+  const bottom = pageH - margin - 8;
+  let y = header(false);
+  for (const g of grupos) {
+    doc.setFontSize(fs);
+    const pl: string[] = doc.splitTextToSize(g.pedidos.join(', '), cx.mod - cx.ped - 2);
+    const ml: string[] = doc.splitTextToSize(g.modelos.join(', ') + (g.label ? ` (${g.label})` : ''), cx.unit - cx.mod - 14);
+    let i = 0;
+    while (i < Math.max(pl.length, ml.length)) {
+      if (y + lh > bottom) { doc.addPage(); y = header(true); }
+      const room = Math.max(1, Math.floor((bottom - y) / lh));
+      const pc = pl.slice(i, i + room), mc = ml.slice(i, i + room);
+      if (i === 0) {
+        doc.text(String(g.qtd), cx.qtd, y);
+        doc.text(formatCurrency(g.valorUnit), cx.unit, y, { align: 'right' });
+        doc.text(formatCurrency(g.total), cx.tot, y, { align: 'right' });
+      }
+      if (pc.length) doc.text(pc, cx.ped, y);
+      if (mc.length) doc.text(mc, cx.mod, y);
+      const n = Math.max(pc.length, mc.length, 1);
+      y += n * lh; i += n;
+    }
+    doc.setLineWidth(0.1); doc.setDrawColor(200, 200, 200);
+    doc.line(margin, y - lh + 1.2, pageW - margin, y - lh + 1.2); doc.setDrawColor(0, 0, 0);
+    y += 1.5;
+  }
+  const fechamento = grupos.length * 4.5 + 30;
+  if (y + fechamento > bottom) { doc.addPage(); y = header(true); }
+  y += 2; doc.setLineWidth(0.4); doc.line(margin, y, pageW - margin, y); y += 5;
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+  for (const g of grupos) {
+    const erro = g.label === 'ERRO (não cobra)';
+    doc.text(`${g.qtd} × ${erro ? 'ERRO MONTAGEM' : formatCurrency(g.valorUnit) + (g.label ? ` (${g.label} 50%)` : '')}`, margin, y);
+    doc.text(erro ? 'não cobrado' : formatCurrency(g.total), pageW - margin, y, { align: 'right' });
+    y += 4.5;
+  }
+  y += 1.5;
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
+  doc.text(`TOTAL DE PARES: ${totalPares}`, margin, y);
+  doc.text(`TOTAL GERAL  ${formatCurrency(totalGeral)}`, pageW - margin, y, { align: 'right' });
+  y += 14;
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+  doc.text('Assinatura: ______________________________________', margin, y);
+  doc.text('Data: ____/____/______', pageW - margin - 45, y);
+  stampPageNumbers(doc);
+  doc.save(`Baixa-Montagem-Resumido-${titulo.replace(/[^\w-]+/g, '_')}.pdf`);
+  return doc;
+}
+
 /** Resumo por semana/mês: lista com divisão por dia + código de barras. Itens com dataBaixa DD/MM/YYYY. */
 export function generateBaixaMontagemPeriodoPDF(items: BaixaMontagemItem[], titulo: string, operador: string) {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
