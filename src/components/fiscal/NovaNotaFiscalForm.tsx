@@ -11,6 +11,7 @@ import { AlertTriangle, ArrowLeft, ChevronDown, Eye, Loader2, Plus, Save, Send, 
 import { ncmPorDescricao, formatNcm, carregarRegrasNcm } from '@/lib/fiscal/ncm';
 import { transmitirNotaBagy, type NotaRascunho } from '@/lib/fiscal/nfeBagy';
 import { validarSchemaDestinatario } from '@/lib/fiscal/diagnosticoSefaz';
+import CadastroFiscal from './CadastroFiscal';
 
 const brl = (v: number) => (v ?? 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const dig = (s: unknown) => String(s ?? '').replace(/\D/g, '');
@@ -67,7 +68,6 @@ const Sel = (p: React.SelectHTMLAttributes<HTMLSelectElement>) => (
 export default function NovaNotaFiscalForm({ rascunhoId, onClose }: { rascunhoId?: string | null; onClose: () => void }) {
   const [cfg, setCfg] = useState<any>(null);
   const [refs, setRefs] = useState<any[]>([]);
-  const [dests, setDests] = useState<any[]>([]);
   const [destId, setDestId] = useState('');
   const [dest, setDest] = useState<any>({ ...destVazio });
   const [natOp, setNatOp] = useState('VENDA DE MERCADORIA');
@@ -93,12 +93,11 @@ export default function NovaNotaFiscalForm({ rascunhoId, onClose }: { rascunhoId
   useEffect(() => {
     (async () => {
       await carregarRegrasNcm(true);
-      const [c, r, d] = await Promise.all([
+      const [c, r] = await Promise.all([
         supabase.from('nfe_config').select('*').order('created_at').limit(1).maybeSingle(),
         supabase.from('nfe_tributacao_referencias').select('*').order('referencia'),
-        supabase.from('nfe_destinatarios').select('*').order('nome'),
       ]);
-      setCfg(c.data); setRefs(r.data || []); setDests(d.data || []);
+      setCfg(c.data); setRefs(r.data || []);
       if (rascunhoId) {
         const { data } = await supabase.from('nfe_notas').select('destinatario_snapshot, motivo_rejeicao').eq('id', rascunhoId).maybeSingle();
         const f = (data?.destinatario_snapshot as any)?._form;
@@ -129,11 +128,6 @@ export default function NovaNotaFiscalForm({ rascunhoId, onClose }: { rascunhoId
     if (cfop === '6107') setConsFinal(1);
   };
 
-  const escolherDest = (id: string) => {
-    setDestId(id);
-    const d = dests.find(x => x.id === id);
-    if (d) setDest({ ...destVazio, ...d });
-  };
   const buscarCep = async () => {
     const cep = dig(dest.cep); if (cep.length !== 8) return;
     try {
@@ -386,13 +380,8 @@ export default function NovaNotaFiscalForm({ rascunhoId, onClose }: { rascunhoId
       </Secao>
 
       <Secao titulo="Destinatário">
+        <CadastroFiscal tipo="cliente" dados={dest} onPreencher={(dados, id) => { setDest({ ...destVazio, ...dados }); setDestId(id); }} />
         <div className="grid gap-3 md:grid-cols-4">
-          <Campo label="Cliente cadastrado" className="md:col-span-2">
-            <Sel value={destId} onChange={e => escolherDest(e.target.value)}>
-              <option value="">Selecionar cliente (ou preencha abaixo)</option>
-              {dests.map(x => <option key={x.id} value={x.id}>{x.nome} — {x.cpf_cnpj}</option>)}
-            </Sel>
-          </Campo>
           {d('nome', 'Razão social / Nome', 'md:col-span-2')}
           {d('cpf_cnpj', 'CPF/CNPJ')}
           {d('inscricao_estadual', 'Inscrição estadual')}
@@ -459,6 +448,7 @@ export default function NovaNotaFiscalForm({ rascunhoId, onClose }: { rascunhoId
       </Secao>
 
       <Secao titulo="Transportador / volumes">
+        <CadastroFiscal tipo="transportadora" dados={ex.transp} onPreencher={dados => setEx(s => ({ ...s, transp: { ...s.transp, ...dados } }))} />
         <div className="grid gap-3 md:grid-cols-4">
           <Campo label="Modalidade do frete"><Sel value={modFrete} onChange={e => setModFrete(Number(e.target.value))}>
             <option value={0}>0 - Emitente</option><option value={1}>1 - Destinatário</option>

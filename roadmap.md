@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] NF-e avulsa: salvar e buscar clientes/transportadoras, preenchimento explícito sem dados do pedido; 7 testes passaram e compilação OK (fluxo com login real não verificado: sessão externa indisponível)
+
 - [x] Compras NF-e: seleção persistente, ciência sequencial em lote e exclusão confirmada só pelo admin master
 - [x] Compras NF-e: 16 testes passaram; permissão de exclusão aplicada no banco (tela autenticada e SEFAZ real não verificadas: sessão externa indisponível)
 
