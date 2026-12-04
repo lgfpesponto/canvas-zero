@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.montagem_baixas_periodo(date, date) FROM public, anon;
