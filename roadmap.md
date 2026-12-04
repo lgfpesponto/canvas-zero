@@ -23,3 +23,6 @@
 - [x] Impressão A4 e etiqueta fiscal diretamente no pedido autorizado
 - [x] Campos fiscais vazios exibidos como zero no DANFE
 - [x] Calculadora de precificação (Rancho Chique + admin master): config de custos, cartão 3x/Pix, discriminação com copiar, orçamentos → fazer ficha
+
+- [ ] Conserto 1 pé: retorno nas listas/detalhe, cobrança de meia montagem por modelo e discriminação no PDF
+- [ ] Testes de cobrança e retorno; conferir fluxo autenticado se sessão disponível
