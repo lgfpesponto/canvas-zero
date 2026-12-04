@@ -1,5 +1,9 @@
 # Roadmap
 
+- [x] Calculadora: desenvolvimentos de bordado, laser e estampa como adicionais pós-tarifa em varejo/atacado, incluindo campo legado
+- [x] Calculadora: 11 testes passaram, incluindo valores isolados/combinados e Pix varejo/atacado
+- [ ] Conferir desenvolvimentos na calculadora com login real — bloqueado: sessão indisponível no Supabase externo
+
 - [x] Estoque: editar nome/foto/SKU por grade sem alterar ficha ou quantidades
 - [x] Reposição: confirmação por nome, preenchimento da ficha/foto/SKUs e bloqueio de nome/foto/SKU existentes
 - [x] Grade e reposição: testes de metadados, bloqueios, tamanho/SKU e confirmação Sim/Não no formulário

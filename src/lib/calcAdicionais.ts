@@ -1,18 +1,22 @@
 import {
   ACESSORIOS, CARIMBO, AREA_METAL, NOME_BORDADO_PRECO, TRICE_PRECO, TIRAS_PRECO,
   STRASS_PRECO, BOLA_GRANDE_PRECO, CRUZ_METAL_PRECO, BRIDAO_METAL_PRECO, CAVALO_METAL_PRECO,
-  FRANJA_PRECO, CORRENTE_PRECO,
+  FRANJA_PRECO, CORRENTE_PRECO, DESENVOLVIMENTO,
 } from '@/lib/orderFieldsConfig';
 
 /**
  * Calculadora: adicionais que NÃO recebem tarifas — somados depois do valor com tarifas.
- * Bota: nome bordado, carimbo a fogo, acessórios, tiras, trice, metais, corrente, franja.
+ * Bota: nome bordado, carimbo a fogo, acessórios, tiras, trice, metais, corrente, franja e desenvolvimentos.
  */
 const on = (v: unknown) => v === true || v === 'true';
 const n = (v: unknown) => Number(v) || 0;
 
 export function adicionaisBota(fd: Record<string, any> = {}): number {
   let s = 0;
+  s += DESENVOLVIMENTO.find(d => d.label === fd.desenvolvimento)?.preco || 0;
+  if (on(fd.desenvBordado)) s += DESENVOLVIMENTO.find(d => d.label === 'Bordado')?.preco || 0;
+  if (on(fd.desenvLaser)) s += DESENVOLVIMENTO.find(d => d.label === 'Laser')?.preco || 0;
+  if (on(fd.desenvEstampa)) s += DESENVOLVIMENTO.find(d => d.label === 'Estampa')?.preco || 0;
   if (on(fd.nomeBordado)) s += NOME_BORDADO_PRECO;
   s += CARIMBO.find(c => c.label === fd.carimbo)?.preco || 0;
   const acess = Array.isArray(fd.acessorios) ? fd.acessorios : String(fd.acessorios || '').split(',').map(x => x.trim()).filter(Boolean);

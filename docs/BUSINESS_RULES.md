@@ -280,6 +280,8 @@ Dourado, Prata, Rosa Claro, Rosa Pink, Azul, Preto, Marrom, Vermelho
 
 ## K. Desenvolvimento
 
+Na calculadora, desenvolvimentos de bordado, laser e estampa (incluindo o campo legado) são adicionais: saem da base de custo que recebe tarifas e somam depois delas, junto aos demais adicionais. Varejo mantém Pix com 10% de desconto; atacado mantém Pix integral, sem desconto. Valores da ficha de produção não mudam.
+
 | Tipo | Preço |
 |------|-------|
 | Estampa | R$150 |
