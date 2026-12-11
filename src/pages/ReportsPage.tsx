@@ -32,7 +32,6 @@ import { useCanSeeValues } from '@/hooks/useCanSeeValues';
 
 import { getOrderDeadlineInfo, FINAL_STAGES, isAlertOrder } from '@/lib/orderDeadline';
 import HolidayNoticeBanner from '@/components/HolidayNoticeBanner';
-import PrazoProducaoAtual from '@/components/PrazoProducaoAtual';
 import { useDiasNaoUteisVersao } from '@/hooks/useDiasNaoUteis';
 import { Switch } from '@/components/ui/switch';
 import {
@@ -1102,7 +1101,6 @@ const ReportsPage = () => {
         </div>
 
         <HolidayNoticeBanner />
-        <PrazoProducaoAtual />
 
         {/* Barcode scanner for all users — single persistent input to keep focus across scans */}
         {showScanner && (() => {

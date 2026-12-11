@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Plus, Trash2, ListChecks, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
+import { canAccessPrazo } from '@/lib/prazoAccess';
 import { PRODUCTION_STATUSES, BELT_STATUSES, EXTRAS_STATUSES } from '@/lib/order-logic';
 import { FINAL_STAGES } from '@/lib/orderDeadline';
 import {
@@ -156,6 +157,8 @@ const PrazoConfig = () => {
   };
 
   const br = (iso: string) => { const [y, m, d] = iso.split('-'); return `${d}/${m}/${y}`; };
+
+  if (!canAccessPrazo(user?.role)) return null;
 
   return (
     <div className="space-y-6">

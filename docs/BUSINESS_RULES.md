@@ -485,9 +485,9 @@ Duplicatas são bloqueadas em tempo real via `useCheckDuplicateOrder`.
 ### Dias não úteis (Configurações > Prazo)
 
 - Fim de semana e feriados não contam no prazo. Um feriado pode ser removido em Configurações > Prazo e volta a contar como dia útil.
-- A admin pode criar dias não úteis (um dia ou um período, com motivo). Eles não são descontados do prazo de produção nem dos extras.
+- A página Configurações > Prazo é exclusiva de admin_master. Ela permite criar dias não úteis (um dia ou um período, com motivo), que não são descontados do prazo de produção nem dos extras.
 - Um dia não útil pode valer só para alguns progressos: só o pedido que estava nesse progresso no dia tem o dia descontado (dias passados pelo histórico; hoje/futuro pela etapa atual).
-- Meus Pedidos mostra o aviso "Dias não úteis descontados do prazo" com apenas o dia/período e o nome opcional personalizado (vazio mostra só o período), sem motivo automático nem "somente"/progressos; a seleção de progressos continua regendo o cálculo. A lista "Prazo de produção atual" permanece.
+- Meus Pedidos mostra o aviso "Dias não úteis descontados do prazo" com apenas o dia/período e o nome opcional personalizado (vazio mostra só o período), sem motivo automático nem "somente"/progressos; a seleção de progressos continua regendo o cálculo. A lista "Prazo de produção atual" fica somente na página Prazo, não em Meus Pedidos.
 
 ## W. Couro — Prioridade para Relatórios
 

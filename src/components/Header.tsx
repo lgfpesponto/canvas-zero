@@ -7,6 +7,7 @@ import { useCalcAccess } from '@/hooks/useCalcAccess';
 import { useState, useEffect } from 'react';
 import logo from '@/assets/logo-7estrivos.png';
 import NotificacoesBell from '@/components/NotificacoesBell';
+import { canAccessPrazo } from '@/lib/prazoAccess';
 
 type SubItem = { label: string; path: string };
 type NavItem = { label: string; path: string; subItems?: SubItem[] };
@@ -44,7 +45,7 @@ const Header = () => {
     { label: 'Ficha de produção', path: '/admin/configuracoes?tab=fichas' },
     { label: 'Extras', path: '/admin/configuracoes?tab=extras' },
     { label: 'Progresso de produção', path: '/admin/configuracoes?tab=progresso' },
-    { label: 'Prazo', path: '/admin/configuracoes?tab=prazo' },
+    ...(canAccessPrazo(role) ? [{ label: 'Prazo', path: '/admin/configuracoes?tab=prazo' }] : []),
     { label: 'Relatórios', path: '/admin/configuracoes?tab=relatorios' },
     ...(isJuliana ? [
       { label: 'Usuários', path: '/admin/configuracoes?tab=usuarios' },

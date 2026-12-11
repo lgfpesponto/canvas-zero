@@ -23,6 +23,7 @@ import ConfiguracoesNFe from './ConfiguracoesNFe';
 import { NotasFiscaisInner } from './NotasFiscaisPage';
 import { useNfeAccess } from '@/hooks/useNfeAccess';
 import PrazoConfig from '@/components/admin/PrazoConfig';
+import { canAccessPrazo } from '@/lib/prazoAccess';
 
 type SectionKey =
   | 'historico-fichas' | 'extras' | 'progresso' | 'prazo' | 'relatorios'
@@ -63,7 +64,7 @@ export default function AdminConfigPage() {
     { key: 'historico-fichas', label: 'ficha de produção', Icon: Layers, visible: true },
     { key: 'extras', label: 'extras', Icon: Package, visible: true },
     { key: 'progresso', label: 'progresso de produção', Icon: Activity, visible: true },
-    { key: 'prazo', label: 'prazo', Icon: CalendarClock, visible: true },
+    { key: 'prazo', label: 'prazo', Icon: CalendarClock, visible: canAccessPrazo(user.role) },
     { key: 'relatorios', label: 'relatórios', Icon: BarChart3, visible: true },
     { key: 'usuarios', label: 'usuários', Icon: Users, visible: isAdminMaster },
     { key: 'gestao', label: 'gestão', Icon: Activity, visible: isAdminMaster },
