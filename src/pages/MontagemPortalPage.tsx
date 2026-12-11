@@ -380,6 +380,7 @@ const MontagemPortalPage = () => {
           </button>
         </section>
 
+        <MontagemResumoPeriodo tipo="dia" operador={user?.nomeCompleto || 'Montagem'} />
         <MontagemResumoPeriodo tipo="semana" operador={user?.nomeCompleto || 'Montagem'} />
         <MontagemResumoPeriodo tipo="mes" operador={user?.nomeCompleto || 'Montagem'} />
       </main>

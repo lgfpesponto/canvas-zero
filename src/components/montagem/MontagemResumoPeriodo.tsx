@@ -3,7 +3,7 @@ import { ptBR } from 'date-fns/locale';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { supabase } from '@/integrations/supabase/client';
-import { agruparBaixaMontagem, generateBaixaMontagemPeriodoPDF, generateBaixaMontagemResumidoPeriodoPDF, type BaixaMontagemItem } from '@/lib/pdfGenerators';
+import { agruparBaixaMontagem, generateBaixaMontagemPeriodoPDF, generateBaixaMontagemResumidoPDF, generateBaixaMontagemResumidoPeriodoPDF, type BaixaMontagemItem } from '@/lib/pdfGenerators';
 import { getValorBaixaMontagem } from '@/lib/montagemValores';
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, FileText, ListChecks, Loader2, Search } from 'lucide-react';
 import { toast } from 'sonner';
@@ -13,7 +13,7 @@ const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sáb
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const br = (s: string) => s.split('-').reverse().join('/');
 
-export function MontagemResumoPeriodo({ tipo, operador }: { tipo: 'semana' | 'mes'; operador: string }) {
+export function MontagemResumoPeriodo({ tipo, operador }: { tipo: 'dia' | 'semana' | 'mes'; operador: string }) {
   const [open, setOpen] = useState(false);
   const [pickOpen, setPickOpen] = useState(false);
   const [ano, setAno] = useState(new Date().getFullYear());
@@ -37,6 +37,7 @@ export function MontagemResumoPeriodo({ tipo, operador }: { tipo: 'semana' | 'me
     } finally { setLoading(false); }
   };
 
+  const escolherDia = (d?: Date) => { if (d) carregar(iso(d), iso(d), `Dia ${br(iso(d))}`); };
   const escolherSegunda = (d?: Date) => {
     if (!d) return;
     const fim = new Date(d); fim.setDate(d.getDate() + 6);
@@ -60,7 +61,7 @@ export function MontagemResumoPeriodo({ tipo, operador }: { tipo: 'semana' | 'me
       <div className="flex items-center justify-between gap-2">
         <button onClick={() => setOpen(o => !o)} className="flex items-center gap-2 font-bold text-left">
           <ChevronDown size={18} className={open ? '' : '-rotate-90'} />
-          {tipo === 'semana' ? 'Resumo por semana' : 'Resumo por mês'}
+          {tipo === 'dia' ? 'Resumo do dia' : tipo === 'semana' ? 'Resumo por semana' : 'Resumo por mês'}
           {range && <span className="text-xs font-normal text-muted-foreground">— {range.titulo}</span>}
         </button>
         <Popover open={pickOpen} onOpenChange={setPickOpen}>
@@ -68,7 +69,10 @@ export function MontagemResumoPeriodo({ tipo, operador }: { tipo: 'semana' | 'me
             <button className="flex items-center gap-1 px-3 py-1.5 rounded bg-muted text-sm font-bold"><CalendarDays size={16} /> Selecionar</button>
           </PopoverTrigger>
           <PopoverContent align="end" className="w-auto p-2">
-            {tipo === 'semana' ? (
+            {tipo === 'dia' ? (
+              <Calendar mode="single" locale={ptBR} disabled={d => d > new Date()}
+                selected={range ? new Date(range.de + 'T12:00') : undefined} onSelect={escolherDia} />
+            ) : tipo === 'semana' ? (
               <Calendar mode="single" locale={ptBR} disabled={d => d.getDay() !== 1}
                 selected={range ? new Date(range.de + 'T12:00') : undefined} onSelect={escolherSegunda} />
             ) : (
@@ -92,7 +96,7 @@ export function MontagemResumoPeriodo({ tipo, operador }: { tipo: 'semana' | 'me
       {open && (
         <div className="space-y-2">
           {!range ? (
-            <p className="text-sm text-muted-foreground">Clique em Selecionar para escolher {tipo === 'semana' ? 'a segunda-feira da semana' : 'o mês'}.</p>
+            <p className="text-sm text-muted-foreground">Clique em Selecionar para escolher {tipo === 'dia' ? 'o dia' : tipo === 'semana' ? 'a segunda-feira da semana' : 'o mês'}.</p>
           ) : loading ? (
             <div className="flex items-center gap-2 text-sm"><Loader2 className="animate-spin" size={14} /> Carregando...</div>
           ) : (
@@ -102,9 +106,9 @@ export function MontagemResumoPeriodo({ tipo, operador }: { tipo: 'semana' | 'me
                   className="flex items-center gap-2 bg-primary text-primary-foreground rounded-lg px-4 py-2 font-bold text-sm disabled:opacity-40">
                   <FileText size={16} /> PDF completo
                 </button>
-                <button onClick={() => generateBaixaMontagemResumidoPeriodoPDF(items, operador, range.titulo)} disabled={items.length === 0}
+                <button onClick={() => tipo === 'dia' ? generateBaixaMontagemResumidoPDF(items, operador, range.titulo) : generateBaixaMontagemResumidoPeriodoPDF(items, operador, range.titulo)} disabled={items.length === 0}
                   className="flex items-center gap-2 bg-secondary text-secondary-foreground rounded-lg px-4 py-2 font-bold text-sm disabled:opacity-40">
-                  <ListChecks size={16} /> PDF resumido
+                  <ListChecks size={16} /> {tipo === 'dia' ? 'PDF resumido (2 vias)' : 'PDF resumido'}
                 </button>
               </div>
               {items.length > 0 && (
