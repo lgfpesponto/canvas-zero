@@ -44,6 +44,7 @@ const Header = () => {
     { label: 'Ficha de produção', path: '/admin/configuracoes?tab=fichas' },
     { label: 'Extras', path: '/admin/configuracoes?tab=extras' },
     { label: 'Progresso de produção', path: '/admin/configuracoes?tab=progresso' },
+    { label: 'Prazo', path: '/admin/configuracoes?tab=prazo' },
     { label: 'Relatórios', path: '/admin/configuracoes?tab=relatorios' },
     ...(isJuliana ? [
       { label: 'Usuários', path: '/admin/configuracoes?tab=usuarios' },

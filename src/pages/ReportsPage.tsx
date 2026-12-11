@@ -32,6 +32,8 @@ import { useCanSeeValues } from '@/hooks/useCanSeeValues';
 
 import { getOrderDeadlineInfo, FINAL_STAGES, isAlertOrder } from '@/lib/orderDeadline';
 import HolidayNoticeBanner from '@/components/HolidayNoticeBanner';
+import PrazoProducaoAtual from '@/components/PrazoProducaoAtual';
+import { useDiasNaoUteisVersao } from '@/hooks/useDiasNaoUteis';
 import { Switch } from '@/components/ui/switch';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
@@ -90,6 +92,7 @@ const formatDateBR = (date: string, time?: string) => {
 };
 
 const ReportsPage = () => {
+  const diasNaoUteisVersao = useDiasNaoUteisVersao();
   const { isLoggedIn, isAdmin, isFernanda, user, deleteOrder, deleteOrderBatch, updateOrderStatus, loading: authLoading } = useAuth();
   const canSeeValues = useCanSeeValues();
   const ajustesPendentesIds = useAjustesPendentesIds();
@@ -376,7 +379,7 @@ const ReportsPage = () => {
       setOverdueLoading(false);
     })();
     return () => { cancelled = true; };
-  }, [onlyOverdue, appliedFilters]);
+  }, [onlyOverdue, appliedFilters, diasNaoUteisVersao]);
 
   const visibleOrders = useMemo(() => {
     if (onlyOverdue) {
@@ -1099,6 +1102,7 @@ const ReportsPage = () => {
         </div>
 
         <HolidayNoticeBanner />
+        <PrazoProducaoAtual />
 
         {/* Barcode scanner for all users — single persistent input to keep focus across scans */}
         {showScanner && (() => {

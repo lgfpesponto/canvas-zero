@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { getOrderDeadlineInfo, getTotalBizDays } from '@/lib/orderDeadline';
+import { useDiasNaoUteisVersao } from '@/hooks/useDiasNaoUteis';
 import { dbRowToOrder } from '@/lib/order-logic';
 import { buildBootFichaCategories } from '@/lib/orderFichaCategories';
 import { isHttpUrl, isDriveUrl, toDriveImageUrl, toDrivePreviewUrl } from '@/lib/driveUrl';
@@ -78,7 +79,9 @@ export default function PublicTrackingPage() {
     return () => { cancelled = true; };
   }, [id]);
 
-  const deadline = useMemo(() => order ? getOrderDeadlineInfo(order) : null, [order]);
+  const diasNaoUteisVersao = useDiasNaoUteisVersao();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const deadline = useMemo(() => order ? getOrderDeadlineInfo(order) : null, [order, diasNaoUteisVersao]);
   const totalBizDays = useMemo(() => order ? getTotalBizDays(order) : 0, [order]);
 
   const currentStepIdx = useMemo(() => {

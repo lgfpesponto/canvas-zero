@@ -75,15 +75,125 @@ export function getNationalHolidays(year: number): Map<string, string> {
   return map;
 }
 
-export function isHoliday(date: Date): boolean {
-  return getNationalHolidays(date.getFullYear()).has(key(date));
+/* ───── Dias não úteis configuráveis (Configurações > Prazo) ─────
+ * As regras vêm da tabela `dias_nao_uteis` e ficam neste módulo para que o
+ * cálculo de prazo continue síncrono em todas as telas. */
+
+export interface DiaNaoUtilRegra {
+  id: string;
+  /** 'nao_util' = dia/período criado; 'feriado_removido' = feriado que voltou a ser dia útil. */
+  tipo: 'nao_util' | 'feriado_removido';
+  /** YYYY-MM-DD */
+  data_inicio: string;
+  /** YYYY-MM-DD */
+  data_fim: string;
+  motivo: string;
+  /** Progressos de produção parados no período. null/vazio = todos. */
+  etapas: string[] | null;
 }
 
-/** Dia útil = não é sábado, domingo, nem feriado nacional. */
-export function isBusinessDay(date: Date): boolean {
+const CACHE_KEY = 'dias_nao_uteis_cache_v1';
+const MAX_DIAS_PERIODO = 800;
+
+let regras: DiaNaoUtilRegra[] = [];
+let feriadosRemovidos = new Set<string>();
+let regrasPorDia = new Map<string, DiaNaoUtilRegra[]>();
+let versao = 0;
+const listeners = new Set<() => void>();
+
+export function isoToDate(iso: string): Date {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, (m || 1) - 1, d || 1);
+}
+
+export function dateToIso(d: Date): string {
+  return key(d);
+}
+
+function reindexar(list: DiaNaoUtilRegra[]) {
+  regras = list;
+  feriadosRemovidos = new Set();
+  regrasPorDia = new Map();
+  for (const r of list) {
+    if (!r?.data_inicio || !r?.data_fim) continue;
+    const fim = isoToDate(r.data_fim);
+    let d = isoToDate(r.data_inicio);
+    for (let i = 0; i < MAX_DIAS_PERIODO && d <= fim; i++) {
+      const k = key(d);
+      if (r.tipo === 'feriado_removido') {
+        feriadosRemovidos.add(k);
+      } else {
+        const arr = regrasPorDia.get(k);
+        if (arr) arr.push(r); else regrasPorDia.set(k, [r]);
+      }
+      d = addDays(d, 1);
+    }
+  }
+}
+
+/** Substitui as regras em uso (chamado ao carregar do banco e nos testes). */
+export function setDiasNaoUteis(list: DiaNaoUtilRegra[], persistir = true) {
+  reindexar(Array.isArray(list) ? list : []);
+  versao++;
+  if (persistir) {
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify(regras)); } catch { /* sem storage */ }
+  }
+  listeners.forEach(l => l());
+}
+
+export function getDiasNaoUteis(): DiaNaoUtilRegra[] {
+  return regras;
+}
+
+export function subscribeDiasNaoUteis(cb: () => void): () => void {
+  listeners.add(cb);
+  return () => { listeners.delete(cb); };
+}
+
+export function getDiasNaoUteisVersao(): number {
+  return versao;
+}
+
+// Última lista conhecida: evita prazo errado enquanto o banco responde.
+try {
+  const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(CACHE_KEY) : null;
+  if (raw) reindexar(JSON.parse(raw));
+} catch { /* cache inválido */ }
+
+/** A regra para todos os progressos? */
+export function regraValeParaTodos(r: Pick<DiaNaoUtilRegra, 'etapas'>): boolean {
+  return !r.etapas || r.etapas.length === 0;
+}
+
+type EtapaArg = string | null | undefined | (() => string | null | undefined);
+
+/** Regras de dia não útil criadas que atingem a data (qualquer progresso). */
+export function getRegrasDoDia(date: Date): DiaNaoUtilRegra[] {
+  return regrasPorDia.get(key(date)) || [];
+}
+
+/** Feriado em vigor (feriados removidos em Configurações > Prazo não contam). */
+export function isHoliday(date: Date): boolean {
+  const k = key(date);
+  return getNationalHolidays(date.getFullYear()).has(k) && !feriadosRemovidos.has(k);
+}
+
+/**
+ * Dia útil = não é sábado, domingo, feriado em vigor, nem dia não útil criado.
+ * `etapa` é o progresso do pedido naquele dia: um dia não útil restrito a alguns
+ * progressos só para o prazo de quem está neles. Sem etapa, só valem as regras
+ * que param todos os progressos.
+ */
+export function isBusinessDay(date: Date, etapa?: EtapaArg): boolean {
   const dow = date.getDay();
   if (dow === 0 || dow === 6) return false;
-  return !isHoliday(date);
+  if (isHoliday(date)) return false;
+  const doDia = regrasPorDia.get(key(date));
+  if (!doDia) return true;
+  if (doDia.some(regraValeParaTodos)) return false;
+  const e = typeof etapa === 'function' ? etapa() : etapa;
+  if (!e) return true;
+  return !doDia.some(r => r.etapas!.includes(e));
 }
 
 export interface HolidayEntry {
@@ -91,19 +201,39 @@ export interface HolidayEntry {
   iso: string;
   name: string;
   dow: number;
+  /** Feriado removido em Configurações > Prazo (conta como dia útil). */
+  removido?: boolean;
 }
 
-/** Feriados de um mês (month: 1-12), em ordem. */
-export function getHolidaysInMonth(year: number, month: number): HolidayEntry[] {
+/** Feriados de um mês (month: 1-12), em ordem. Removidos só entram com `incluirRemovidos`. */
+export function getHolidaysInMonth(year: number, month: number, incluirRemovidos = false): HolidayEntry[] {
   const all = getNationalHolidays(year);
   const out: HolidayEntry[] = [];
   for (const [iso, name] of all) {
     const [y, m, d] = iso.split('-').map(Number);
     if (m === month) {
+      const removido = feriadosRemovidos.has(iso);
+      if (removido && !incluirRemovidos) continue;
       const date = new Date(y, m - 1, d);
-      out.push({ date, iso, name, dow: date.getDay() });
+      out.push({ date, iso, name, dow: date.getDay(), removido });
     }
   }
   out.sort((a, b) => a.date.getTime() - b.date.getTime());
   return out;
+}
+
+const fmtDia = (iso: string) => {
+  const [y, m, d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+};
+
+/** "24/12/2026" ou "24/12/2026 a 02/01/2027". */
+export function formatPeriodo(r: Pick<DiaNaoUtilRegra, 'data_inicio' | 'data_fim'>): string {
+  return r.data_inicio === r.data_fim ? fmtDia(r.data_inicio) : `${fmtDia(r.data_inicio)} a ${fmtDia(r.data_fim)}`;
+}
+
+/** Texto do aviso em Meus Pedidos: "[dia ou período] [motivo] somente [progressos]". */
+export function descreverDiaNaoUtil(r: DiaNaoUtilRegra): string {
+  const base = `${formatPeriodo(r)} ${r.motivo}`.trim();
+  return regraValeParaTodos(r) ? base : `${base} somente ${r.etapas!.join(', ')}`;
 }

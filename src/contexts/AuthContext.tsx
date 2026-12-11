@@ -192,39 +192,43 @@ export { PRODUCTION_STATUSES, PRODUCTION_STATUSES_USER, EXTRAS_STATUSES, BELT_ST
 /* ───── Business days helpers (descontam fim de semana + feriados nacionais) ───── */
 import { isBusinessDay } from '@/lib/holidays';
 
-function addBusinessDays(startDate: Date, days: number): Date {
+type IsBizFn = (d: Date) => boolean;
+const defaultIsBiz: IsBizFn = d => isBusinessDay(d);
+
+function addBusinessDays(startDate: Date, days: number, isBiz: IsBizFn = defaultIsBiz): Date {
   const result = new Date(startDate);
   let added = 0;
   while (added < days) {
     result.setDate(result.getDate() + 1);
-    if (isBusinessDay(result)) added++;
+    if (isBiz(result)) added++;
   }
   return result;
 }
 
-export function businessDaysRemaining(startDate: Date, totalBusinessDays: number): number {
-  const deadline = addBusinessDays(startDate, totalBusinessDays);
+/** `isBiz` permite considerar o progresso do pedido em cada dia (dias não úteis por etapa). */
+export function businessDaysRemaining(startDate: Date, totalBusinessDays: number, isBiz: IsBizFn = defaultIsBiz): number {
+  const deadline = addBusinessDays(startDate, totalBusinessDays, isBiz);
   const now = nowBrasilia();
   if (now >= deadline) return 0;
   let count = 0;
   const d = new Date(now);
   while (d < deadline) {
     d.setDate(d.getDate() + 1);
-    if (isBusinessDay(d)) count++;
+    if (isBiz(d)) count++;
   }
   return count;
 }
 
 /** Dias úteis decorridos além do prazo. 0 quando ainda não venceu. */
-export function businessDaysOverdue(startDate: Date, totalBusinessDays: number): number {
-  const deadline = addBusinessDays(startDate, totalBusinessDays);
+export function businessDaysOverdue(startDate: Date, totalBusinessDays: number, isBiz: IsBizFn = defaultIsBiz): number {
+  const deadline = addBusinessDays(startDate, totalBusinessDays, isBiz);
   const now = nowBrasilia();
   if (now <= deadline) return 0;
   let count = 0;
   const d = new Date(deadline);
   while (d < now) {
     d.setDate(d.getDate() + 1);
-    if (isBusinessDay(d)) count++;
+    if (isBiz(d)) count++;
   }
   return count;
 }

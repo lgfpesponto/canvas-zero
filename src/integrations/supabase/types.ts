@@ -718,6 +718,43 @@ export type Database = {
         }
         Relationships: []
       }
+      dias_nao_uteis: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          data_fim: string
+          data_inicio: string
+          etapas: string[] | null
+          id: string
+          motivo: string
+          tipo: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          data_fim: string
+          data_inicio: string
+          etapas?: string[] | null
+          id?: string
+          motivo?: string
+          tipo?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          data_fim?: string
+          data_inicio?: string
+          etapas?: string[] | null
+          id?: string
+          motivo?: string
+          tipo?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       estoque_ajustes_log: {
         Row: {
           created_at: string

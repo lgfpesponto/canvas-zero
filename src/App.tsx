@@ -38,6 +38,7 @@ import ConfiguracoesTributacao from "./pages/ConfiguracoesTributacao";
 import NotasFiscaisPage from "./pages/NotasFiscaisPage";
 import RanchoChiquePedidosPage from "./pages/RanchoChiquePedidosPage";
 import { PresenceTracker } from "@/hooks/usePresenceTracker";
+import DiasNaoUteisLoader from "@/components/DiasNaoUteisLoader";
 import AdminAssistantFab from "@/components/admin/AdminAssistantFab";
 // PriceChangeDialog removido — sem congelamento de preço.
 import DeployNoticeBanner from "@/components/DeployNoticeBanner";
@@ -134,6 +135,7 @@ const App = () => (
       <Toaster />
       <Sonner />
       <GlobalLoadingIndicator />
+      <DiasNaoUteisLoader />
       <BrowserRouter>
         <AuthProvider>
           <SelectedOrdersProvider>

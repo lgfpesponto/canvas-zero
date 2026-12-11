@@ -8,8 +8,8 @@
  *   Enquanto a bota não chega lá, o pedido fica em estado "Aguardando bota".
  * - Bota Pronta Entrega com extras embutidos: 1du + maior prazo dos extras.
  */
-import { businessDaysRemaining, businessDaysOverdue } from '@/contexts/AuthContext';
-import { isBusinessDay } from '@/lib/holidays';
+import { businessDaysRemaining, businessDaysOverdue, formatBrasiliaDate } from '@/contexts/AuthContext';
+import { isBusinessDay, dateToIso } from '@/lib/holidays';
 
 export const FINAL_STAGES = ['Baixa Estoque', 'Baixa Site (Despachado)', 'Expedição', 'Entregue', 'Conferido', 'Cobrado', 'Pago', 'Cancelado'];
 
@@ -102,13 +102,49 @@ function parseCreatedDateRaw(order: { dataCriacao?: string; horaCriacao?: string
   return isNaN(parsed.getTime()) ? new Date() : parsed;
 }
 
-function nextBusinessDayStart(from: Date): Date {
+type IsBizFn = (d: Date) => boolean;
+
+function nextBusinessDayStart(from: Date, isBiz: IsBizFn): Date {
   const d = new Date(from);
   d.setHours(0, 0, 0, 0);
   do {
     d.setDate(d.getDate() + 1);
-  } while (!isBusinessDay(d));
+  } while (!isBiz(d));
   return d;
+}
+
+function histDataIso(data: unknown): string {
+  const s = String(data || '');
+  const br = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  return br ? `${br[3]}-${br[2]}-${br[1]}` : s.slice(0, 10);
+}
+
+/**
+ * Progresso em que o pedido estava em um dia: hoje e dias futuros usam a etapa
+ * atual; dias passados usam a última etapa registrada no histórico até aquele dia.
+ * Usado pelos dias não úteis que param só alguns progressos.
+ */
+export function etapaDoPedidoNoDia(
+  order: { status?: string; historico?: any[] },
+  dia: Date,
+  hojeIso: string = formatBrasiliaDate(),
+): string | undefined {
+  const iso = dateToIso(dia);
+  if (iso >= hojeIso) return order.status;
+  const hist = Array.isArray(order.historico) ? order.historico : [];
+  let etapa: string | undefined;
+  let primeira: string | undefined;
+  for (const h of hist) {
+    if (!h?.local) continue;
+    if (!primeira) primeira = h.local;
+    if (histDataIso(h.data) <= iso) etapa = h.local;
+  }
+  return etapa ?? primeira ?? order.status;
+}
+
+function isBizDoPedido(order: { status?: string; historico?: any[] }): IsBizFn {
+  const hoje = formatBrasiliaDate();
+  return d => isBusinessDay(d, () => etapaDoPedidoNoDia(order, d, hoje));
 }
 
 /**
@@ -118,7 +154,8 @@ function nextBusinessDayStart(from: Date): Date {
  */
 function getEffectiveStartDate(
   order: { status?: string; tipoExtra?: string | null; dataCriacao?: string; horaCriacao?: string; extraDetalhes?: any },
-  linkedBoot?: { status?: string; historico?: any[] } | null,
+  linkedBoot: { status?: string; historico?: any[] } | null | undefined,
+  isBiz: IsBizFn,
 ): { start: Date | null; aguardandoBota?: boolean } {
   // Regra especial: Carimbo a Fogo vinculado a bota encomendada
   const det = order.extraDetalhes || {};
@@ -146,8 +183,8 @@ function getEffectiveStartDate(
     let start = new Date(iso);
     if (isNaN(start.getTime())) start = new Date();
     // aplica cutoff de extras (12h) sobre a data do gatilho
-    if (start.getHours() >= 12 || !isBusinessDay(start)) {
-      start = nextBusinessDayStart(start);
+    if (start.getHours() >= 12 || !isBiz(start)) {
+      start = nextBusinessDayStart(start, isBiz);
     }
     return { start };
   }
@@ -155,8 +192,8 @@ function getEffectiveStartDate(
   // Cutoff padrão pelo tipo
   const raw = parseCreatedDateRaw(order);
   const cutoff = getCutoffHour(order);
-  if (raw.getHours() >= cutoff || !isBusinessDay(raw)) {
-    return { start: nextBusinessDayStart(raw) };
+  if (raw.getHours() >= cutoff || !isBiz(raw)) {
+    return { start: nextBusinessDayStart(raw, isBiz) };
   }
   return { start: raw };
 }
@@ -169,6 +206,7 @@ export function getOrderDeadlineInfo(
     horaCriacao?: string;
     vendedor?: string;
     extraDetalhes?: any;
+    historico?: any[];
   },
   linkedBoot?: { status?: string; historico?: any[] } | null,
 ): DeadlineInfo {
@@ -188,7 +226,8 @@ export function getOrderDeadlineInfo(
     };
   }
 
-  const { start, aguardandoBota } = getEffectiveStartDate(order, linkedBoot);
+  const isBiz = isBizDoPedido(order);
+  const { start, aguardandoBota } = getEffectiveStartDate(order, linkedBoot, isBiz);
   if (!start) {
     // Carimbo aguardando bota — neutro
     return {
@@ -200,8 +239,8 @@ export function getOrderDeadlineInfo(
   }
 
   const total = getTotalBizDays(order);
-  const daysLeft = businessDaysRemaining(start, total);
-  const daysOverdue = businessDaysOverdue(start, total);
+  const daysLeft = businessDaysRemaining(start, total, isBiz);
+  const daysOverdue = businessDaysOverdue(start, total, isBiz);
   const isOverdue = daysOverdue > 0;
 
   let label: string;

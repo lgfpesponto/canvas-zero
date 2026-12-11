@@ -3,6 +3,7 @@ import { isOrderEstoque } from '@/lib/orderEstoque';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth, businessDaysRemaining, formatBrasiliaDate, formatBrasiliaTime, orderBarcodeValue, matchOrderBarcode, PRODUCTION_STATUSES, EXTRAS_STATUSES, BELT_STATUSES } from '@/contexts/AuthContext';
 import { getOrderDeadlineInfo, getTotalBizDays } from '@/lib/orderDeadline';
+import { useDiasNaoUteisVersao } from '@/hooks/useDiasNaoUteis';
 import { useLinkedBoot } from '@/hooks/useLinkedBoot';
 import { useLinkedErro } from '@/hooks/useLinkedErro';
 import { RegistrarErroDialog } from '@/components/orders/RegistrarErroDialog';
@@ -67,6 +68,7 @@ import { AjusteValorSolicitacao } from '@/components/AjusteValorSolicitacao';
 import EstoqueAdminPanel from '@/components/estoque/EstoqueAdminPanel';
 
 const OrderDetailPage = () => {
+  useDiasNaoUteisVersao();
   const { id } = useParams();
   const { isAdmin, user, updateOrder, updateOrderStatus, isFernanda, role } = useAuth();
   const canSeeValues = useCanSeeValues();

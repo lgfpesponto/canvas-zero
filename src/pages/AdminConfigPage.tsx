@@ -2,7 +2,7 @@ import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useFichaTipos, useFichaCategorias, useStatusEtapas } from '@/hooks/useAdminConfig';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Settings, Layers, ChevronRight, Plus, Trash2, BarChart3, Package, Activity, Users, RefreshCw, Wallet, FileText, ArrowLeft } from 'lucide-react';
+import { Settings, Layers, ChevronRight, Plus, Trash2, BarChart3, Package, Activity, Users, RefreshCw, Wallet, FileText, ArrowLeft, CalendarClock } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -22,9 +22,10 @@ import { FinanceiroInner } from './FinanceiroPage';
 import ConfiguracoesNFe from './ConfiguracoesNFe';
 import { NotasFiscaisInner } from './NotasFiscaisPage';
 import { useNfeAccess } from '@/hooks/useNfeAccess';
+import PrazoConfig from '@/components/admin/PrazoConfig';
 
 type SectionKey =
-  | 'historico-fichas' | 'extras' | 'progresso' | 'relatorios'
+  | 'historico-fichas' | 'extras' | 'progresso' | 'prazo' | 'relatorios'
   | 'usuarios' | 'gestao' | 'atacado-sync' | 'financeiro' | 'nfe' | 'notas-fiscais';
 
 export default function AdminConfigPage() {
@@ -62,6 +63,7 @@ export default function AdminConfigPage() {
     { key: 'historico-fichas', label: 'ficha de produção', Icon: Layers, visible: true },
     { key: 'extras', label: 'extras', Icon: Package, visible: true },
     { key: 'progresso', label: 'progresso de produção', Icon: Activity, visible: true },
+    { key: 'prazo', label: 'prazo', Icon: CalendarClock, visible: true },
     { key: 'relatorios', label: 'relatórios', Icon: BarChart3, visible: true },
     { key: 'usuarios', label: 'usuários', Icon: Users, visible: isAdminMaster },
     { key: 'gestao', label: 'gestão', Icon: Activity, visible: isAdminMaster },
@@ -149,6 +151,8 @@ export default function AdminConfigPage() {
             </Card>
           </>
         )}
+
+        {activeSection?.key === 'prazo' && <PrazoConfig />}
 
         {activeSection?.key === 'relatorios' && (
           <Card>

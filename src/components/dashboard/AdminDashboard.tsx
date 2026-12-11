@@ -23,6 +23,7 @@ import { LoadingValue } from '@/components/ui/LoadingValue';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Order } from '@/contexts/AuthContext';
 import { getOrderDeadlineInfo, FINAL_STAGES, isAlertOrder } from '@/lib/orderDeadline';
+import { useDiasNaoUteisVersao } from '@/hooks/useDiasNaoUteis';
 import { last12MonthsRange, resolveSalesChartMode, DEFAULT_CHART_PRODUCTS, defaultChartVendedores } from '@/lib/salesChartPeriod';
 
 const fadeIn = {
@@ -31,6 +32,7 @@ const fadeIn = {
 };
 
 const AdminDashboard = () => {
+  useDiasNaoUteisVersao();
   const { user, role } = useAuth();
   const isAdminMaster = role === 'admin_master';
 
