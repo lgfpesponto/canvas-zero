@@ -1263,7 +1263,9 @@ export function generateBaixaMontagemResumidoPeriodoPDF(items: BaixaMontagemItem
   const totalGeral = grupos.reduce((a, g) => a + g.total, 0);
   const totalPares = grupos.reduce((a, g) => a + g.qtd, 0);
   const nowStr = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
-  const cx = { qtd: margin, ped: margin + 12, mod: margin + 112, unit: pageW - margin - 28, tot: pageW - margin };
+  // ordem: Qtd | Preço uni. | Preço total | Modelo | Nº pedidos
+  const cx = { qtd: margin, unit: margin + 32, tot: margin + 56, mod: margin + 60, ped: margin + 100 };
+  const modW = cx.ped - cx.mod - 2, pedW = pageW - margin - cx.ped;
   const fs = 8, lh = fs * 0.42;
   const header = (cont: boolean) => {
     let y = margin + 3;
@@ -1274,8 +1276,8 @@ export function generateBaixaMontagemResumidoPeriodoPDF(items: BaixaMontagemItem
     doc.text(`${titulo}${cont ? ' (cont.)' : ''}   •   Gerado em: ${nowStr}   •   Operador: ${operador}`, pageW / 2, y, { align: 'center' });
     y += 6;
     doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5);
-    doc.text('Qtd', cx.qtd, y); doc.text('Nº pedidos', cx.ped, y); doc.text('Modelo', cx.mod, y);
-    doc.text('Valor unit.', cx.unit, y, { align: 'right' }); doc.text('Total', cx.tot, y, { align: 'right' });
+    doc.text('Qtd', cx.qtd, y); doc.text('Preço uni.', cx.unit, y, { align: 'right' }); doc.text('Preço total', cx.tot, y, { align: 'right' });
+    doc.text('Modelo', cx.mod, y); doc.text('Nº pedidos', cx.ped, y);
     y += 1.5; doc.setLineWidth(0.3); doc.line(margin, y, pageW - margin, y); y += 3.5;
     doc.setFont('helvetica', 'normal'); doc.setFontSize(fs);
     return y;
@@ -1284,8 +1286,8 @@ export function generateBaixaMontagemResumidoPeriodoPDF(items: BaixaMontagemItem
   let y = header(false);
   for (const g of grupos) {
     doc.setFontSize(fs);
-    const pl: string[] = doc.splitTextToSize(g.pedidos.join(', '), cx.mod - cx.ped - 2);
-    const ml: string[] = doc.splitTextToSize(g.modelos.join(', ') + (g.label ? ` (${g.label})` : ''), cx.unit - cx.mod - 14);
+    const pl: string[] = doc.splitTextToSize(g.pedidos.join(', '), pedW);
+    const ml: string[] = doc.splitTextToSize(g.modelos.join(', ') + (g.label ? ` (${g.label})` : ''), modW);
     let i = 0;
     while (i < Math.max(pl.length, ml.length)) {
       if (y + lh > bottom) { doc.addPage(); y = header(true); }
@@ -1305,7 +1307,7 @@ export function generateBaixaMontagemResumidoPeriodoPDF(items: BaixaMontagemItem
     doc.line(margin, y - lh + 1.2, pageW - margin, y - lh + 1.2); doc.setDrawColor(0, 0, 0);
     y += 1.5;
   }
-  const fechamento = grupos.length * 4.5 + 30;
+  const fechamento = grupos.length * 4.5 + 18;
   if (y + fechamento > bottom) { doc.addPage(); y = header(true); }
   y += 2; doc.setLineWidth(0.4); doc.line(margin, y, pageW - margin, y); y += 5;
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
@@ -1317,12 +1319,17 @@ export function generateBaixaMontagemResumidoPeriodoPDF(items: BaixaMontagemItem
   }
   y += 1.5;
   doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
-  doc.text(`TOTAL DE PARES: ${totalPares}`, margin, y);
-  doc.text(`TOTAL GERAL  ${formatCurrency(totalGeral)}`, pageW - margin, y, { align: 'right' });
-  y += 14;
+  // totais lado a lado e, logo em seguida, a assinatura na mesma linha
+  const tp = `TOTAL DE PARES: ${totalPares}`;
+  const tg = `TOTAL GERAL  ${formatCurrency(totalGeral)}`;
+  doc.text(tp, margin, y);
+  const xg = margin + doc.getTextWidth(tp) + 8;
+  doc.text(tg, xg, y);
+  const xa = xg + doc.getTextWidth(tg) + 8;
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
-  doc.text('Assinatura: ______________________________________', margin, y);
-  doc.text('Data: ____/____/______', pageW - margin - 45, y);
+  doc.text('Assinatura:', xa, y);
+  const xl = xa + doc.getTextWidth('Assinatura:') + 2;
+  doc.setLineWidth(0.3); doc.line(xl, y + 0.6, pageW - margin, y + 0.6);
   stampPageNumbers(doc);
   doc.save(`Baixa-Montagem-Resumido-${titulo.replace(/[^\w-]+/g, '_')}.pdf`);
   return doc;
