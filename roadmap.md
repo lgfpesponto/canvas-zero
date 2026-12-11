@@ -1,7 +1,8 @@
 # Roadmap
 
 - [x] Prazo: retirar a lista de prazos atuais de Meus Pedidos e restringir menu/aba/conteúdo a admin_master
-- [ ] Prazo: verificar teste de permissão e acesso na tela
+- [x] Prazo: 11 testes passaram (acesso e dias não úteis); compilação OK
+- [ ] Prazo: conferir menu/aba e Meus Pedidos com login real — bloqueado: sessão indisponível no Supabase externo
 
 - [x] Calculadora: desenvolvimentos de bordado, laser e estampa como adicionais pós-tarifa em varejo/atacado, incluindo campo legado
 - [x] Calculadora: 11 testes passaram, incluindo valores isolados/combinados e Pix varejo/atacado
