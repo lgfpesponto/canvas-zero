@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useCallback, useEffect, ReactNode } from 'react';
+import React, { useContext, useState, useCallback, useEffect, ReactNode } from 'react';
+import { AuthContext } from './auth-context-store';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { dbRowToOrder, orderToDbRow, CAMEL_TO_SNAKE, FIELD_LABELS } from '@/lib/order-logic';
@@ -270,7 +271,7 @@ export interface ProfileSummary {
   pedidoPrefixo?: string | null;
 }
 
-interface AuthContextType {
+export interface AuthContextType {
   user: User | null;
   isLoggedIn: boolean;
   isAdmin: boolean;
@@ -295,8 +296,6 @@ interface AuthContextType {
   loading: boolean;
   allProfiles: ProfileSummary[];
 }
-
-const AuthContext = createContext<AuthContextType | null>(null);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);

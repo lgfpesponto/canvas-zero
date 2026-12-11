@@ -26,3 +26,4 @@
 - Configurable non-business days (`dias_nao_uteis`) are loaded once by `DiasNaoUteisLoader` into the synchronous store in `src/lib/holidays.ts`; deadline code calls `isBusinessDay(date, stage)` through `getOrderDeadlineInfo`, so every screen shares one rule without async deadline math.
 
 - Non-business-day notice names are persisted independently from reasons and stages; display formatting never changes the business-day predicate.
+- Authentication context identity lives in a dedicated non-component module; provider/helper hot updates must reuse it so existing consumers never lose their provider.

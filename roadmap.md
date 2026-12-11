@@ -46,3 +46,5 @@
 - [x] Prazo: nome opcional do aviso separado do motivo, sem exibir progressos em Meus Pedidos
 - [x] Prazo: 10 testes passaram; compilação OK
 - [ ] Prazo: conferir edição e aviso com login real — bloqueado: sessão indisponível no Supabase externo
+
+- [x] Contexto de sessão estabilizado: 12 testes passaram; Prazo visível na tela da usuária sem erro; visita local deslogada redireciona ao login sem erros
