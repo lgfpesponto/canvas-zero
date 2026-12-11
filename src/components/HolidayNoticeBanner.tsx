@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
  * - feriados do mês atual que caem em dia útil (feriados removidos em
  *   Configurações > Prazo não aparecem);
  * - dias não úteis criados em Configurações > Prazo, do mês atual em diante,
- *   citando os progressos quando não valem para todos.
+ *   exibindo período e nome personalizado.
  */
 const MONTH_NAMES = [
   'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',

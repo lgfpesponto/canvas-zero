@@ -1,0 +1,2 @@
+ALTER TABLE public.dias_nao_uteis ADD COLUMN nome_aviso text NOT NULL DEFAULT '';
+COMMENT ON COLUMN public.dias_nao_uteis.nome_aviso IS 'Nome opcional exibido junto ao período em Meus Pedidos, independente do motivo e dos progressos.';

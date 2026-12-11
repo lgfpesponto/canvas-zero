@@ -727,6 +727,7 @@ export type Database = {
           etapas: string[] | null
           id: string
           motivo: string
+          nome_aviso: string
           tipo: string
           updated_at: string
         }
@@ -739,6 +740,7 @@ export type Database = {
           etapas?: string[] | null
           id?: string
           motivo?: string
+          nome_aviso?: string
           tipo?: string
           updated_at?: string
         }
@@ -750,6 +752,7 @@ export type Database = {
           etapas?: string[] | null
           id?: string
           motivo?: string
+          nome_aviso?: string
           tipo?: string
           updated_at?: string
         }

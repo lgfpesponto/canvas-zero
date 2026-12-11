@@ -39,6 +39,7 @@ interface FormState {
   data_inicio: string;
   data_fim: string;
   motivo: string;
+  nome_aviso: string;
   todos: boolean;
   etapas: string[];
   /** true = só edita os progressos de um período já criado. */
@@ -101,10 +102,10 @@ const PrazoConfig = () => {
   }, [ano, mes, feriados, criadosDoMes]);
 
   const abrirNovo = (iso?: string) => setForm({
-    data_inicio: iso || '', data_fim: iso || '', motivo: '', todos: true, etapas: [],
+    data_inicio: iso || '', data_fim: iso || '', motivo: '', nome_aviso: '', todos: true, etapas: [],
   });
   const abrirEtapas = (r: DiaNaoUtilRegra) => setForm({
-    id: r.id, data_inicio: r.data_inicio, data_fim: r.data_fim, motivo: r.motivo,
+    id: r.id, data_inicio: r.data_inicio, data_fim: r.data_fim, motivo: r.motivo, nome_aviso: r.nome_aviso || '',
     todos: regraValeParaTodos(r), etapas: r.etapas || [], soEtapas: true,
   });
 
@@ -124,10 +125,10 @@ const PrazoConfig = () => {
     try {
       await salvar.mutateAsync({
         id: form.id, tipo: 'nao_util', data_inicio: inicio, data_fim: fim,
-        motivo: form.motivo.trim(),
+        motivo: form.motivo.trim(), nome_aviso: form.nome_aviso.trim(),
         etapas: form.todos || todasMarcadas ? null : ETAPAS_PRAZO.filter(e => form.etapas.includes(e)),
       });
-      toast.success(form.id ? 'Progressos atualizados.' : 'Dia não útil criado.');
+      toast.success(form.id ? 'Dia não útil atualizado.' : 'Dia não útil criado.');
       setForm(null);
     } catch (e: any) {
       toast.error(e?.message || 'Não foi possível salvar.');
@@ -268,7 +269,7 @@ const PrazoConfig = () => {
                         <Badge variant="destructive" className="text-xs">dia não útil</Badge>
                         <span className="ml-auto flex items-center gap-1">
                           <Button variant="outline" size="sm" onClick={() => abrirEtapas(r)}>
-                            <ListChecks className="mr-1 h-3.5 w-3.5" /> Progressos
+                            <ListChecks className="mr-1 h-3.5 w-3.5" /> Progressos e aviso
                           </Button>
                           {isAdminMaster && (
                             <Button
@@ -282,7 +283,7 @@ const PrazoConfig = () => {
                         </span>
                       </div>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        {regraValeParaTodos(r) ? 'Todos os progressos parados' : `Somente: ${r.etapas!.join(', ')}`}
+                        {regraValeParaTodos(r) ? 'Todos os progressos parados' : `Somente: ${(r.etapas || []).join(', ')}`}
                       </p>
                     </li>
                   ))}
@@ -300,7 +301,7 @@ const PrazoConfig = () => {
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
           <DialogHeader>
             <DialogTitle className="font-montserrat lowercase">
-              {form?.soEtapas ? 'progressos não úteis no período' : 'novo dia não útil'}
+              {form?.soEtapas ? 'progressos e aviso no período' : 'novo dia não útil'}
             </DialogTitle>
             <DialogDescription>
               {form?.soEtapas
@@ -331,6 +332,12 @@ const PrazoConfig = () => {
                   </div>
                 </>
               )}
+              <div>
+                <Label htmlFor="dnu-nome-aviso">Nome no aviso de Meus Pedidos (opcional)</Label>
+                <Input id="dnu-nome-aviso" value={form.nome_aviso} maxLength={120}
+                  placeholder="Ex.: Recesso de fim de ano"
+                  onChange={e => setForm(f => f && ({ ...f, nome_aviso: e.target.value }))} />
+              </div>
               <div>
                 <Label>Progressos de produção não úteis nesse período</Label>
                 <p className="mb-2 text-xs text-muted-foreground">

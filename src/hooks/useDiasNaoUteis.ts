@@ -15,7 +15,7 @@ export function useDiasNaoUteis() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('dias_nao_uteis')
-        .select('id, tipo, data_inicio, data_fim, motivo, etapas')
+        .select('id, tipo, data_inicio, data_fim, motivo, nome_aviso, etapas')
         .order('data_inicio', { ascending: true });
       if (error) throw error;
       const list = (data || []) as DiaNaoUtilRegra[];
@@ -38,14 +38,14 @@ export function useSalvarDiaNaoUtil() {
       const etapas = r.etapas && r.etapas.length > 0 ? r.etapas : null;
       if (r.id) {
         const { error } = await supabase.from('dias_nao_uteis')
-          .update({ data_inicio: r.data_inicio, data_fim: r.data_fim, motivo: r.motivo, etapas, updated_at: new Date().toISOString() })
+          .update({ data_inicio: r.data_inicio, data_fim: r.data_fim, motivo: r.motivo, nome_aviso: r.nome_aviso?.trim() || '', etapas, updated_at: new Date().toISOString() })
           .eq('id', r.id);
         if (error) throw error;
         return;
       }
       const { data: u } = await supabase.auth.getUser();
       const { error } = await supabase.from('dias_nao_uteis').insert({
-        tipo: r.tipo, data_inicio: r.data_inicio, data_fim: r.data_fim, motivo: r.motivo, etapas,
+        tipo: r.tipo, data_inicio: r.data_inicio, data_fim: r.data_fim, motivo: r.motivo, nome_aviso: r.nome_aviso?.trim() || '', etapas,
         created_by: u.user?.id ?? null,
       });
       if (error) throw error;

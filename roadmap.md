@@ -42,3 +42,7 @@
 - [x] Bloquear modelos sem viés (inclusive scanner) e completar 379 snapshots de estoque sem alterar nome/foto/SKU
 - [x] 42 testes passaram: persistência, recomendações, preço, modelos e reposição; PDF gerado e conferido
 - [ ] Conferir nova ficha e edição de modelos com login real — bloqueado: sessão indisponível no Supabase externo
+
+- [x] Prazo: nome opcional do aviso separado do motivo, sem exibir progressos em Meus Pedidos
+- [x] Prazo: 10 testes passaram; compilação OK
+- [ ] Prazo: conferir edição e aviso com login real — bloqueado: sessão indisponível no Supabase externo

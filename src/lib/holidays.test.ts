@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
-  isBusinessDay, isHoliday, getHolidaysInMonth, setDiasNaoUteis, descreverDiaNaoUtil,
+  isBusinessDay, isHoliday, getHolidaysInMonth, setDiasNaoUteis,
   type DiaNaoUtilRegra,
 } from './holidays';
 import { getOrderDeadlineInfo, etapaDoPedidoNoDia } from './orderDeadline';
@@ -48,10 +48,16 @@ describe('dias não úteis configuráveis', () => {
     expect(isBusinessDay(dia('2026-03-05'), 'Pesponto 01')).toBe(true);
   });
 
-  it('aviso cita os progressos só quando não são todos', () => {
-    expect(descreverDiaNaoUtil(regra({}))).toBe('05/03/2026 Manutenção');
-    expect(descreverDiaNaoUtil(regra({ data_fim: '2026-03-09', etapas: ['Em aberto', 'Corte'] })))
-      .toBe('05/03/2026 a 09/03/2026 Manutenção somente Em aberto, Corte');
+  it('nome personalizado não muda quais progressos descontam o dia', () => {
+    setDiasNaoUteis([regra({ nome_aviso: 'Recesso', etapas: ['Corte'] })], false);
+    expect(isBusinessDay(dia('2026-03-05'), 'Corte')).toBe(false);
+    expect(isBusinessDay(dia('2026-03-05'), 'Pesponto 01')).toBe(true);
+  });
+
+  it('nome vazio mantém o desconto somente nos progressos selecionados', () => {
+    setDiasNaoUteis([regra({ nome_aviso: '', etapas: ['Corte'] })], false);
+    expect(isBusinessDay(dia('2026-03-05'), 'Corte')).toBe(false);
+    expect(isBusinessDay(dia('2026-03-05'), 'Pesponto 01')).toBe(true);
   });
 
   it('progresso do pedido em um dia passado vem do histórico', () => {

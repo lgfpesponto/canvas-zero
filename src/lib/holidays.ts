@@ -88,6 +88,8 @@ export interface DiaNaoUtilRegra {
   /** YYYY-MM-DD */
   data_fim: string;
   motivo: string;
+  /** Nome opcional do aviso, independente do motivo e do cálculo. */
+  nome_aviso?: string;
   /** Progressos de produção parados no período. null/vazio = todos. */
   etapas: string[] | null;
 }
@@ -193,7 +195,7 @@ export function isBusinessDay(date: Date, etapa?: EtapaArg): boolean {
   if (doDia.some(regraValeParaTodos)) return false;
   const e = typeof etapa === 'function' ? etapa() : etapa;
   if (!e) return true;
-  return !doDia.some(r => r.etapas!.includes(e));
+  return !doDia.some(r => r.etapas?.includes(e));
 }
 
 export interface HolidayEntry {
@@ -232,8 +234,7 @@ export function formatPeriodo(r: Pick<DiaNaoUtilRegra, 'data_inicio' | 'data_fim
   return r.data_inicio === r.data_fim ? fmtDia(r.data_inicio) : `${fmtDia(r.data_inicio)} a ${fmtDia(r.data_fim)}`;
 }
 
-/** Texto do aviso em Meus Pedidos: "[dia ou período] [motivo] somente [progressos]". */
+/** Texto do aviso em Meus Pedidos: período e nome opcional, sem progressos. */
 export function descreverDiaNaoUtil(r: DiaNaoUtilRegra): string {
-  const base = `${formatPeriodo(r)} ${r.motivo}`.trim();
-  return regraValeParaTodos(r) ? base : `${base} somente ${r.etapas!.join(', ')}`;
+  return [formatPeriodo(r), r.nome_aviso?.trim()].filter(Boolean).join(' ');
 }

@@ -24,3 +24,5 @@
 - Calculator surcharge split (base vs. post-tariff add-ons, including current and legacy development fields) lives in `src/lib/calcAdicionais.ts`; keeps the rule testable and shared by live pricing and saved-quote recalculation.
 - Admin sales chart period bucketing lives in `src/lib/salesChartPeriod.ts`, while `get_sales_chart_admin` checks admin_master and aggregates server-side; the seller dashboard keeps `get_sales_chart` unchanged.
 - Configurable non-business days (`dias_nao_uteis`) are loaded once by `DiasNaoUteisLoader` into the synchronous store in `src/lib/holidays.ts`; deadline code calls `isBusinessDay(date, stage)` through `getOrderDeadlineInfo`, so every screen shares one rule without async deadline math.
+
+- Non-business-day notice names are persisted independently from reasons and stages; display formatting never changes the business-day predicate.
