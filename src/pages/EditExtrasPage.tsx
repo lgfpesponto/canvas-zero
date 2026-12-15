@@ -22,6 +22,8 @@ import { BotaPEItem, BotaPEExtra, BOTA_PE_EXTRA_TYPES, BOTA_PE_EXTRA_LABEL, calc
 import { useEditWithJustification } from '@/hooks/useEditWithJustification';
 import { useCanEditOrder } from '@/hooks/useCanEditOrder';
 import { JustificativaDialog } from '@/components/JustificativaDialog';
+import { DesmancharSolaFields } from '@/components/extras/DesmancharSolaFields';
+import { desmancharTotal, faltaSolaDesmanchar, normalizarSolaDesmanchar } from '@/lib/desmancharFicha';
 
 const EditExtrasPage = () => {
   const { id } = useParams();
@@ -58,6 +60,10 @@ const EditExtrasPage = () => {
       trocaGaspea: det.trocaGaspea || 'Não',
       modeloMontar: det.modeloMontar || '',
       tamanhoMontar: det.tamanhoMontar || '',
+      soladoMontar: det.soladoMontar || '',
+      formatoBicoMontar: det.formatoBicoMontar || '',
+      corSolaMontar: det.corSolaMontar || '',
+      corViraMontar: det.corViraMontar || '',
       tipoCouro: det.tipoCouro || '',
       corCouro: det.corCouro || '',
       vaiCanivete: det.vaiCanivete || 'Não',
@@ -109,14 +115,7 @@ const EditExtrasPage = () => {
   const calcPrice = (): number => {
     switch (productId) {
       case 'tiras_laterais': return 15;
-      case 'desmanchar': {
-        let total = 65;
-        if (form.qualSola === 'Preta borracha') total += 25;
-        else if (form.qualSola === 'De cor borracha') total += 40;
-        else if (form.qualSola === 'De couro') total += 60;
-        if (form.trocaGaspea === 'Sim') total += 35;
-        return total;
-      }
+      case 'desmanchar': return desmancharTotal(form);
       case 'kit_canivete': return 30 + (form.vaiCanivete === 'Sim' ? 30 : 0);
       case 'kit_faca': return 35 + (form.vaiCanivete === 'Sim' ? 35 : 0);
       case 'carimbo_fogo': {
@@ -153,7 +152,7 @@ const EditExtrasPage = () => {
 
   const PRODUCT_FIELDS: Record<string, string[]> = {
     tiras_laterais: ['corTiras', 'numeroPedidoBotaVinculo'],
-    desmanchar: ['qualSola', 'trocaGaspea', 'numeroPedidoBotaVinculo', 'modeloMontar', 'tamanhoMontar'],
+    desmanchar: ['trocaGaspea', 'numeroPedidoBotaVinculo', 'modeloMontar', 'tamanhoMontar', 'soladoMontar', 'formatoBicoMontar', 'corSolaMontar', 'corViraMontar'],
     kit_canivete: ['tipoCouro', 'corCouro', 'vaiCanivete', 'numeroPedidoBotaVinculo'],
     kit_faca: ['tipoCouro', 'corCouro', 'vaiCanivete', 'numeroPedidoBotaVinculo'],
     carimbo_fogo: ['qtdCarimbos', 'descCarimbos', 'ondeAplicado', 'numeroPedidoBotaVinculo', 'vinculadoBota'],
@@ -179,6 +178,8 @@ const EditExtrasPage = () => {
     if (productId === 'desmanchar') {
       if (!form.modeloMontar) { toast.error('Selecione o modelo'); return; }
       if (!form.tamanhoMontar) { toast.error('Selecione qual tamanho vai montar'); return; }
+      const faltaSola = faltaSolaDesmanchar(form.modeloMontar, form);
+      if (faltaSola) { toast.error(faltaSola); return; }
     }
     if (productId === 'bota_pronta_entrega') {
       for (let i = 0; i < botasPE.length; i++) {
@@ -308,17 +309,6 @@ const EditExtrasPage = () => {
           {productId === 'desmanchar' && (
             <>
               <div>
-                <Label>Qual sola *</Label>
-                <Select value={form.qualSola || ''} onValueChange={v => set('qualSola', v)}>
-                  <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Preta borracha">Preta borracha (+R$ 25)</SelectItem>
-                    <SelectItem value="De cor borracha">De cor borracha (+R$ 40)</SelectItem>
-                    <SelectItem value="De couro">De couro (+R$ 60)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
                 <Label>Troca de gáspea/taloneira *</Label>
                 <Select value={form.trocaGaspea || 'Não'} onValueChange={v => set('trocaGaspea', v)}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
@@ -330,7 +320,7 @@ const EditExtrasPage = () => {
               </div>
               <div>
                 <Label>Modelo *</Label>
-                <Select value={form.modeloMontar || ''} onValueChange={v => { set('modeloMontar', v); if (form.tamanhoMontar && !getTamanhosForModelo(v).includes(form.tamanhoMontar)) set('tamanhoMontar', ''); }}>
+                <Select value={form.modeloMontar || ''} onValueChange={v => setForm(prev => ({ ...prev, modeloMontar: v, tamanhoMontar: getTamanhosForModelo(v).includes(prev.tamanhoMontar) ? prev.tamanhoMontar : '', ...normalizarSolaDesmanchar(v, prev) }))}>
                   <SelectTrigger><SelectValue placeholder="Selecione o modelo" /></SelectTrigger>
                   <SelectContent>
                     {MODELOS.map(m => <SelectItem key={m.label} value={m.label}>{m.label}</SelectItem>)}
@@ -346,6 +336,7 @@ const EditExtrasPage = () => {
                   </SelectContent>
                 </Select>
               </div>
+              <DesmancharSolaFields form={form} onChange={campos => setForm(prev => ({ ...prev, ...campos }))} />
             </>
           )}
 

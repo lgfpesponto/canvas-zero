@@ -25,6 +25,8 @@ import { BotaPEItem, BotaPEExtra, BOTA_PE_EXTRA_TYPES, BOTA_PE_EXTRA_LABEL, calc
 import { useExtraProdutos } from '@/hooks/useExtraProdutos';
 import ExtraProdutoEditPopover from '@/components/extras/ExtraProdutoEditPopover';
 import { getExtraOptionsFromDB, getExtraOptionPrice } from '@/lib/extraProductSchema';
+import { DesmancharSolaFields } from '@/components/extras/DesmancharSolaFields';
+import { desmancharTotal, faltaSolaDesmanchar, normalizarSolaDesmanchar } from '@/lib/desmancharFicha';
 
 interface StockItem {
   id: string;
@@ -47,10 +49,13 @@ const emptyForm = (): Record<string, any> => ({
   cliente: '',
   clienteWhatsapp: '',
   corTiras: '',
-  qualSola: '',
   trocaGaspea: 'Não',
   modeloMontar: '',
   tamanhoMontar: '',
+  soladoMontar: '',
+  formatoBicoMontar: '',
+  corSolaMontar: '',
+  corViraMontar: '',
   tipoCouro: '',
   corCouro: '',
   vaiCanivete: 'Não',
@@ -174,21 +179,9 @@ const ExtrasPage = () => {
     const base = db?.preco_base ?? undefined;
     switch (productId) {
       case 'tiras_laterais': return base ?? 15;
-      case 'desmanchar': {
-        let total = base ?? 65;
-        // sola: usa preço da variação se admin cadastrou preço >0; senão fallback hardcoded.
-        const solaPreco = getOptPrice(productId, 'qual_sola', form.qualSola, {
-          'Preta borracha': 25,
-          'De cor borracha': 40,
-          'De couro': 60,
-        }[form.qualSola] ?? 0);
-        total += solaPreco;
-        const trocaPreco = form.trocaGaspea === 'Sim'
-          ? getOptPrice(productId, 'troca_gaspea', 'Sim', 35)
-          : 0;
-        total += trocaPreco;
-        return total;
-      }
+      case 'desmanchar':
+        // Sola preenchida como na ficha, mas com a tabela de preços do próprio Desmanchar.
+        return desmancharTotal(form, { base: base ?? undefined, priceOf: (g, n, f) => getOptPrice(productId, g, n, f) });
       case 'kit_canivete': return (base ?? 30) + (form.vaiCanivete === 'Sim' ? getOptPrice(productId, 'vai_canivete', 'Sim', base ?? 30) : 0);
       case 'kit_faca': return (base ?? 35) + (form.vaiCanivete === 'Sim' ? getOptPrice(productId, 'vai_faca', 'Sim', base ?? 35) : 0);
       case 'carimbo_fogo': {
@@ -295,6 +288,11 @@ const ExtrasPage = () => {
           toast({ title: 'Selecione qual tamanho vai montar', variant: 'destructive' });
           return;
         }
+        const faltaSola = faltaSolaDesmanchar(form.modeloMontar, form);
+        if (faltaSola) {
+          toast({ title: faltaSola, variant: 'destructive' });
+          return;
+        }
       }
 
       if (productId === 'palmilha') {
@@ -312,7 +310,7 @@ const ExtrasPage = () => {
 
       const PRODUCT_FIELDS: Record<string, string[]> = {
         tiras_laterais: ['corTiras', 'numeroPedidoBotaVinculo'],
-        desmanchar: ['qualSola', 'trocaGaspea', 'numeroPedidoBotaVinculo', 'modeloMontar', 'tamanhoMontar'],
+        desmanchar: ['trocaGaspea', 'numeroPedidoBotaVinculo', 'modeloMontar', 'tamanhoMontar', 'soladoMontar', 'formatoBicoMontar', 'corSolaMontar', 'corViraMontar'],
         kit_canivete: ['tipoCouro', 'corCouro', 'vaiCanivete', 'numeroPedidoBotaVinculo'],
         kit_faca: ['tipoCouro', 'corCouro', 'vaiCanivete', 'numeroPedidoBotaVinculo'],
         carimbo_fogo: ['qtdCarimbos', 'descCarimbos', 'ondeAplicado', 'numeroPedidoBotaVinculo', 'vinculadoBota'],
@@ -566,17 +564,6 @@ const ExtrasPage = () => {
         {productId === 'desmanchar' && (
           <>
             <div>
-              <Label>Qual sola *</Label>
-              <Select value={form.qualSola} onValueChange={v => set('qualSola', v)}>
-                <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Preta borracha">Preta borracha (+R$ {getOptPrice(productId, 'qual_sola', 'Preta borracha', 25)})</SelectItem>
-                  <SelectItem value="De cor borracha">De cor borracha (+R$ {getOptPrice(productId, 'qual_sola', 'De cor borracha', 40)})</SelectItem>
-                  <SelectItem value="De couro">De couro (+R$ {getOptPrice(productId, 'qual_sola', 'De couro', 60)})</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
               <Label>Troca de gáspea/taloneira *</Label>
               <Select value={form.trocaGaspea} onValueChange={v => set('trocaGaspea', v)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
@@ -588,7 +575,7 @@ const ExtrasPage = () => {
             </div>
             <div>
               <Label>Modelo *</Label>
-              <Select value={form.modeloMontar || ''} onValueChange={v => { set('modeloMontar', v); if (form.tamanhoMontar && !getTamanhosForModelo(v).includes(form.tamanhoMontar)) set('tamanhoMontar', ''); }}>
+              <Select value={form.modeloMontar || ''} onValueChange={v => setForm(prev => ({ ...prev, modeloMontar: v, tamanhoMontar: getTamanhosForModelo(v).includes(prev.tamanhoMontar) ? prev.tamanhoMontar : '', ...normalizarSolaDesmanchar(v, prev) }))}>
                 <SelectTrigger><SelectValue placeholder="Selecione o modelo" /></SelectTrigger>
                 <SelectContent>
                   {MODELOS.map(m => <SelectItem key={m.label} value={m.label}>{m.label}</SelectItem>)}
@@ -604,6 +591,11 @@ const ExtrasPage = () => {
                 </SelectContent>
               </Select>
             </div>
+            <DesmancharSolaFields
+              form={form}
+              onChange={campos => setForm(prev => ({ ...prev, ...campos }))}
+              priceOf={(g, n, f) => getOptPrice(productId, g, n, f)}
+            />
           </>
         )}
 

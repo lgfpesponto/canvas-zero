@@ -1,3 +1,4 @@
+import { desmancharPriceItems } from '@/lib/desmancharFicha';
 import { useState, useMemo, useEffect, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { useAuth, Order, orderBarcodeValue, PRODUCTION_STATUSES, EXTRAS_STATUSES } from '@/contexts/AuthContext';
@@ -125,6 +126,10 @@ const PRODUCT_GROUPABLE_FIELDS: Record<string, { key: string; label: string }[]>
     { key: 'trocaGaspea', label: 'Troca Gáspea' },
     { key: 'modeloMontar', label: 'Modelo' },
     { key: 'tamanhoMontar', label: 'Tamanho que vai montar' },
+    { key: 'soladoMontar', label: 'Tipo de sola' },
+    { key: 'formatoBicoMontar', label: 'Formato do bico' },
+    { key: 'corSolaMontar', label: 'Cor da sola' },
+    { key: 'corViraMontar', label: 'Cor da vira' },
   ],
   tiras_laterais: [
     { key: 'corTiras', label: 'Cor das Tiras' },
@@ -275,11 +280,7 @@ function buildCompositionItems(o: Order): [string, number][] {
     const extraLabel = o.modelo.replace('Extra — ', '');
     switch (o.tipoExtra) {
       case 'desmanchar': {
-        priceItems.push(['Desmanchar (base)', 65]);
-        if (det.qualSola === 'Preta borracha') priceItems.push(['Sola preta borracha', 25]);
-        else if (det.qualSola === 'De cor borracha') priceItems.push(['Sola de cor borracha', 40]);
-        else if (det.qualSola === 'De couro') priceItems.push(['Sola de couro', 60]);
-        if (det.trocaGaspea === 'Sim') priceItems.push(['Troca Gáspea/Taloneira', 35]);
+        priceItems.push(...desmancharPriceItems(det));
         break;
       }
       case 'kit_canivete': { priceItems.push(['Kit Canivete', 30]); if (det.vaiCanivete === 'Sim') priceItems.push(['Com canivete', 30]); break; }

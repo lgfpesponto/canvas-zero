@@ -319,13 +319,24 @@ function computeExtraTotal(o: any): number {
       break;
     }
     case 'tiras_laterais': t += 15; break;
-    case 'desmanchar':
+    case 'desmanchar': {
+      // Espelha desmancharTotal em src/lib/desmancharFicha.ts (tabela própria do Desmanchar).
       t += 65;
-      if (det.qualSola === 'Preta borracha') t += 25;
+      const solado = String(det.soladoMontar || '');
+      const corSola = String(det.corSolaMontar || '');
+      if (solado) {
+        if (solado.startsWith('Couro')) t += 60;
+        else if (solado === 'Borracha') { if (corSola) t += corSola === 'Preto' ? 25 : 40; }
+        else if (solado === 'Jump' || solado === 'Rústica' || solado === 'Borracha City') t += 30;
+        else if (solado === 'Infantil') t += 25;
+        else if (solado === 'PVC') t += corSola === 'Off White' ? 40 : 25;
+      } else if (det.qualSola === 'Preta borracha') t += 25;
       else if (det.qualSola === 'De cor borracha') t += 40;
       else if (det.qualSola === 'De couro') t += 60;
+      if (det.corViraMontar === 'Preto' || det.corViraMontar === 'Rosa') t += 10;
       if (det.trocaGaspea === 'Sim') t += 35;
       break;
+    }
     case 'kit_canivete': t += 30; if (det.vaiCanivete === 'Sim') t += 30; break;
     case 'kit_faca': t += 35; if (det.vaiCanivete === 'Sim') t += 35; break;
     case 'carimbo_fogo': { const q = parseInt(det.qtdCarimbos) || 1; t += q >= 4 ? 40 : 20; break; }

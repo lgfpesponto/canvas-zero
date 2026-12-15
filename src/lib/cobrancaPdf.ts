@@ -7,6 +7,7 @@
  * justificativa na coluna Composição são preservadas, pois usam as mesmas
  * regras de `desconto` e `alteracoes[].afetouValor`.
  */
+import { desmancharPriceItems } from '@/lib/desmancharFicha';
 import jsPDF from 'jspdf';
 import JsBarcode from 'jsbarcode';
 import { type Order, orderBarcodeValue } from '@/contexts/AuthContext';
@@ -128,11 +129,7 @@ export function buildCobrancaPdfDoc(orders: Order[], opts: BuildCobrancaOpts): B
 
       switch (o.tipoExtra) {
         case 'desmanchar': {
-          priceItems.push(['Desmanchar (base)', 65]);
-          if (det.qualSola === 'Preta borracha') priceItems.push(['Sola preta borracha', 25]);
-          else if (det.qualSola === 'De cor borracha') priceItems.push(['Sola de cor borracha', 40]);
-          else if (det.qualSola === 'De couro') priceItems.push(['Sola de couro', 60]);
-          if (det.trocaGaspea === 'Sim') priceItems.push(['Troca Gáspea/Taloneira', 35]);
+          priceItems.push(...desmancharPriceItems(det));
           break;
         }
         case 'kit_canivete': {

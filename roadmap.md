@@ -60,3 +60,7 @@
 - [ ] Montagem: conferir o fluxo com login real — bloqueado: sessão indisponível no Supabase externo
 
 - [x] Desmanchar: ficha A5 (cabeçalho, canhoto e sola) e etiqueta 60×40 imprimem modelo e tamanho que vão montar; 4 testes passaram e PDFs de teste conferidos (código de barras não renderiza no ambiente de teste)
+
+- [x] Desmanchar: sola preenchida como na ficha (tipo, bico, cor da sola, cor da vira) com tabela de preço própria (couro 60, borracha preta 25, borracha marrom/branca 40, jump 30, infantil 25, PVC 25, PVC off white 40, rústica 30, borracha city 30, vira preta/rosa +10); canhoto igual ao da ficha normal
+- [x] Desmanchar: função reconciliar-precos publicada com a nova tabela; 13 testes de preço/campos passaram e ficha de teste conferida
+- [ ] Desmanchar: conferir os novos campos de sola com login real — bloqueado: sessão indisponível no Supabase externo

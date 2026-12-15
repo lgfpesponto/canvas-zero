@@ -61,6 +61,7 @@ import {
   VIRA_HIDDEN, getCorSolaPrecoContextual, couroExtraAdicional,
 } from '@/lib/orderFieldsConfig';
 import { getDynamicUnitPrice } from '@/lib/dynamicUnitPrice';
+import { desmancharPriceItems, desmancharTotal } from '@/lib/desmancharFicha';
 import { EXTRA_PRODUCT_NAME_MAP, EXTRA_DETAIL_LABELS, EXTRA_INTERNAL_KEYS, isExtraValueEmpty, BELT_SIZES, BORDADO_P_PRECO, NOME_BORDADO_CINTO_PRECO, BELT_CARIMBO } from '@/lib/extrasConfig';
 import { BordadoOrderView } from '@/components/BordadoOrderView';
 import { CorteOrderView } from '@/components/CorteOrderView';
@@ -518,13 +519,7 @@ const OrderDetailPage = () => {
         break;
       }
       case 'tiras_laterais': t += 15; break;
-      case 'desmanchar':
-        t += 65;
-        if (det.qualSola === 'Preta borracha') t += 25;
-        else if (det.qualSola === 'De cor borracha') t += 40;
-        else if (det.qualSola === 'De couro') t += 60;
-        if (det.trocaGaspea === 'Sim') t += 35;
-        break;
+      case 'desmanchar': t += desmancharTotal(det); break;
       case 'kit_canivete': t += 30; if (det.vaiCanivete === 'Sim') t += 30; break;
       case 'kit_faca': t += 35; if (det.vaiCanivete === 'Sim') t += 35; break;
       case 'carimbo_fogo': { const qty = parseInt(det.qtdCarimbos) || 1; t += qty >= 4 ? 40 : 20; break; }
@@ -1004,11 +999,7 @@ const OrderDetailPage = () => {
                       extraPriceItems.push(['Tiras Laterais', 15]);
                       break;
                     case 'desmanchar': {
-                      extraPriceItems.push(['Valor base (Desmanchar)', 65]);
-                      if (det.qualSola === 'Preta borracha') extraPriceItems.push(['Sola preta borracha', 25]);
-                      else if (det.qualSola === 'De cor borracha') extraPriceItems.push(['Sola de cor borracha', 40]);
-                      else if (det.qualSola === 'De couro') extraPriceItems.push(['Sola de couro', 60]);
-                      if (det.trocaGaspea === 'Sim') extraPriceItems.push(['Troca de gáspea/taloneira', 35]);
+                      extraPriceItems.push(...desmancharPriceItems(det));
                       break;
                     }
                     case 'kit_canivete':

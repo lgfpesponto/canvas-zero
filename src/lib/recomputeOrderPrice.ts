@@ -11,6 +11,7 @@
  * porque eles leem `order.preco` (já normalizado pela varredura/auto-correção).
  */
 import type { Order } from '@/contexts/AuthContext';
+import { desmancharTotal } from '@/lib/desmancharFicha';
 import {
   MODELOS, ACESSORIOS, COURO_PRECOS, couroExtraAdicional, SOLADO, COR_VIRA, CARIMBO, AREA_METAL, DESENVOLVIMENTO,
   SOB_MEDIDA_PRECO, NOME_BORDADO_PRECO, ESTAMPA_PRECO, PINTURA_PRECO,
@@ -132,13 +133,7 @@ function computeExtraTotal(order: Order): number {
       break;
     }
     case 'tiras_laterais': t += 15; break;
-    case 'desmanchar':
-      t += 65;
-      if (det.qualSola === 'Preta borracha') t += 25;
-      else if (det.qualSola === 'De cor borracha') t += 40;
-      else if (det.qualSola === 'De couro') t += 60;
-      if (det.trocaGaspea === 'Sim') t += 35;
-      break;
+    case 'desmanchar': t += desmancharTotal(det); break;
     case 'kit_canivete': t += 30; if (det.vaiCanivete === 'Sim') t += 30; break;
     case 'kit_faca': t += 35; if (det.vaiCanivete === 'Sim') t += 35; break;
     case 'carimbo_fogo': { const qty = parseInt(det.qtdCarimbos) || 1; t += qty >= 4 ? 40 : 20; break; }

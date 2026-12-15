@@ -360,10 +360,15 @@ export async function generateProductionSheetPDF(ordersToExport: any[], meta?: {
     const soladoFields: CatField[] = [];
     const solaType = `${order.solado || 'Borracha'} ${order.formatoBico || 'quadrada'}`.toLowerCase();
     // Desmanchar não tem solado/bico de bota: mostra a sola escolhida no próprio extra.
-    if (desm) { if (desm.sola) soladoFields.push({ label: 'Sola:', value: desm.sola.toLowerCase() }); }
+    // Sola da ficha: da bota, ou a preenchida no Desmanchar (mesmos campos da ficha).
+    const solaFicha = desm
+      ? (desm.solado ? { tamanho: desm.tamanho, solado: desm.solado, formatoBico: desm.formatoBico, corSola: desm.corSola, corVira: desm.corVira } : null)
+      : { tamanho: order.tamanho, solado: order.solado, formatoBico: order.formatoBico, corSola: order.corSola, corVira: order.corVira };
+    if (desm && solaFicha) soladoFields.push({ label: 'Tipo:', value: `${solaFicha.solado} ${solaFicha.formatoBico}`.trim().toLowerCase() });
+    else if (desm) { if (desm.sola) soladoFields.push({ label: 'Sola:', value: desm.sola.toLowerCase() }); }
     else soladoFields.push({ label: 'Tipo:', value: solaType });
-    if (order.corSola && order.solado !== 'Rústica') soladoFields.push({ label: 'Cor:', value: order.corSola.toLowerCase() });
-    if (order.corVira && order.solado !== 'Rústica' && !['Bege', 'Neutra'].includes(order.corVira)) soladoFields.push({ label: 'Vira:', value: order.corVira.toLowerCase() });
+    if (solaFicha?.corSola && solaFicha.solado !== 'Rústica') soladoFields.push({ label: 'Cor:', value: solaFicha.corSola.toLowerCase() });
+    if (solaFicha?.corVira && solaFicha.solado !== 'Rústica' && !['Bege', 'Neutra'].includes(solaFicha.corVira)) soladoFields.push({ label: 'Vira:', value: solaFicha.corVira.toLowerCase() });
     if (soladoFields.length) categories.push({ title: 'SOLADOS', fields: soladoFields });
 
     // BORDADOS
@@ -592,16 +597,18 @@ export async function generateProductionSheetPDF(ordersToExport: any[], meta?: {
     const maxW = thirdW - 6;
 
     const line1 = `Nº pedido: ${orderNumClean}`;
-    const isRustica = order.solado === 'Rústica';
-    const line2 = desm
-      ? [desm.tamanho, desm.sola].filter(Boolean).join(' ')
-      : [
-        order.tamanho,
-        abbrevSolado(order.solado || 'borracha'),
-        isRustica ? '' : abbrevCorSola(order.corSola),
-      ].filter(Boolean).join(' ');
-    const viraText = (!isRustica && order.corVira && !['Bege', 'Neutra'].includes(order.corVira)) ? ` vira ${order.corVira.toLowerCase()}` : '';
-    const line3 = desm ? `DESM. ${desm.modelo}`.trim() : `${abbrevBico(order.formatoBico)}${viraText}`;
+    // Desmanchar com a sola preenchida sai igual à ficha normal; o antigo mostra só a sola escolhida.
+    const isRustica = solaFicha?.solado === 'Rústica';
+    const line2 = solaFicha
+      ? [
+        solaFicha.tamanho,
+        abbrevSolado(solaFicha.solado || 'borracha'),
+        isRustica ? '' : abbrevCorSola(solaFicha.corSola),
+      ].filter(Boolean).join(' ')
+      : [desm?.tamanho, desm?.sola].filter(Boolean).join(' ');
+    const viraText = (solaFicha && !isRustica && solaFicha.corVira && !['Bege', 'Neutra'].includes(solaFicha.corVira)) ? ` vira ${solaFicha.corVira.toLowerCase()}` : '';
+    const line3 = solaFicha ? `${abbrevBico(solaFicha.formatoBico)}${viraText}` : '';
+    const lineDesm = desm ? `DESM. ${desm.modelo}`.trim() : '';
     const formaVal = (order as any).forma || '';
     const line4 = formaVal ? `FORMA: ${formaVal}` : '';
 
@@ -609,6 +616,7 @@ export async function generateProductionSheetPDF(ordersToExport: any[], meta?: {
       { text: line1, size: 9, upper: false },
       { text: line2, size: 10, upper: true },
       { text: line3, size: 9, upper: true },
+      { text: lineDesm, size: 9, upper: true },
       { text: line4, size: 9, upper: true },
     ].filter(l => l.text && l.text.trim().length > 0);
 
