@@ -16,6 +16,12 @@ export const EXTRAS_STATUS_ORDER: string[] = [
   'Entregue', 'Conferido', 'Cobrado', 'Pago',
 ];
 
+/** Ordem do Desmanchar: extras + passagem pela montagem. */
+export const DESMANCHAR_STATUS_ORDER: string[] = [
+  'Em aberto', 'Produzindo', 'Montagem', 'Montagem Ailton', 'Baixa Montagem', 'Expedição',
+  'Entregue', 'Conferido', 'Cobrado', 'Pago',
+];
+
 /**
  * Par livre dos extras: Em aberto ↔ Produzindo podem ser trocados em
  * qualquer direção sem justificativa. Avançar de Em aberto/Produzindo →
@@ -55,8 +61,9 @@ export function isStatusRegression(
     if (EXTRAS_FREE_PAIR.has(current) && EXTRAS_FREE_PAIR.has(next)) return false;
     // Avanço de Em aberto/Produzindo → Expedição: livre
     if (EXTRAS_FREE_PAIR.has(current) && next === 'Expedição') return false;
-    const cIdx = EXTRAS_STATUS_ORDER.indexOf(current);
-    const nIdx = EXTRAS_STATUS_ORDER.indexOf(next);
+    const ordem = tipoExtra === 'desmanchar' ? DESMANCHAR_STATUS_ORDER : EXTRAS_STATUS_ORDER;
+    const cIdx = ordem.indexOf(current);
+    const nIdx = ordem.indexOf(next);
     if (cIdx === -1 || nIdx === -1) return false;
     return nIdx < cIdx;
   }

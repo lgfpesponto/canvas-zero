@@ -15,7 +15,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useToast } from '@/hooks/use-toast';
-import { TIPOS_COURO, CORES_COURO, getCoresCouroFiltradas, TAMANHOS, couroExtraAdicional } from '@/lib/orderFieldsConfig';
+import { TIPOS_COURO, CORES_COURO, getCoresCouroFiltradas, TAMANHOS, couroExtraAdicional, MODELOS, getTamanhosForModelo } from '@/lib/orderFieldsConfig';
 import { EXTRA_PRODUCTS, GRAVATA_COR_TIRA, GRAVATA_TIPO_METAL, COR_BRILHO_GRAVATA, PALMILHA_FORMATO_BICO, PALMILHA_PRECO_UNITARIO } from '@/lib/extrasConfig';
 import { getExtraLeadTime } from '@/lib/orderDeadline';
 import { ShoppingCart, Package, Settings, Pencil, Trash2, Check, X, Search, Plus } from 'lucide-react';
@@ -49,6 +49,8 @@ const emptyForm = (): Record<string, any> => ({
   corTiras: '',
   qualSola: '',
   trocaGaspea: 'Não',
+  modeloMontar: '',
+  tamanhoMontar: '',
   tipoCouro: '',
   corCouro: '',
   vaiCanivete: 'Não',
@@ -284,6 +286,17 @@ const ExtrasPage = () => {
         return;
       }
 
+      if (productId === 'desmanchar') {
+        if (!form.modeloMontar) {
+          toast({ title: 'Selecione o modelo', variant: 'destructive' });
+          return;
+        }
+        if (!form.tamanhoMontar) {
+          toast({ title: 'Selecione qual tamanho vai montar', variant: 'destructive' });
+          return;
+        }
+      }
+
       if (productId === 'palmilha') {
         if (!form.tamanhoPalmilha) {
           toast({ title: 'Selecione o tamanho', variant: 'destructive' });
@@ -299,7 +312,7 @@ const ExtrasPage = () => {
 
       const PRODUCT_FIELDS: Record<string, string[]> = {
         tiras_laterais: ['corTiras', 'numeroPedidoBotaVinculo'],
-        desmanchar: ['qualSola', 'trocaGaspea', 'numeroPedidoBotaVinculo'],
+        desmanchar: ['qualSola', 'trocaGaspea', 'numeroPedidoBotaVinculo', 'modeloMontar', 'tamanhoMontar'],
         kit_canivete: ['tipoCouro', 'corCouro', 'vaiCanivete', 'numeroPedidoBotaVinculo'],
         kit_faca: ['tipoCouro', 'corCouro', 'vaiCanivete', 'numeroPedidoBotaVinculo'],
         carimbo_fogo: ['qtdCarimbos', 'descCarimbos', 'ondeAplicado', 'numeroPedidoBotaVinculo', 'vinculadoBota'],
@@ -570,6 +583,24 @@ const ExtrasPage = () => {
                 <SelectContent>
                   <SelectItem value="Sim">Sim (+R$ {getOptPrice(productId, 'troca_gaspea', 'Sim', 35)})</SelectItem>
                   <SelectItem value="Não">Não</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Modelo *</Label>
+              <Select value={form.modeloMontar || ''} onValueChange={v => { set('modeloMontar', v); if (form.tamanhoMontar && !getTamanhosForModelo(v).includes(form.tamanhoMontar)) set('tamanhoMontar', ''); }}>
+                <SelectTrigger><SelectValue placeholder="Selecione o modelo" /></SelectTrigger>
+                <SelectContent>
+                  {MODELOS.map(m => <SelectItem key={m.label} value={m.label}>{m.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Qual tamanho vai montar? *</Label>
+              <Select value={form.tamanhoMontar || ''} onValueChange={v => set('tamanhoMontar', v)} disabled={!form.modeloMontar}>
+                <SelectTrigger><SelectValue placeholder={form.modeloMontar ? 'Selecione o tamanho' : 'Escolha o modelo primeiro'} /></SelectTrigger>
+                <SelectContent>
+                  {getTamanhosForModelo(form.modeloMontar).map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>

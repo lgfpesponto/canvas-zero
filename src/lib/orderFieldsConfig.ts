@@ -403,6 +403,12 @@ export function getModelosForTamanho(tamanho: string): { label: string; preco: n
   return MODELOS.filter(m => allowed.includes(m.label));
 }
 
+/** Inverso de getModelosForTamanho: tamanhos em que o modelo existe na ficha. */
+export function getTamanhosForModelo(modelo: string): string[] {
+  if (!modelo) return TAMANHOS;
+  return TAMANHOS.filter(t => getModelosForTamanho(t).some(m => m.label === modelo));
+}
+
 // ==================== BLOCOS DE VINCULAÇÃO ====================
 export type ModelBlock = 'infantil' | 'city' | 'tradicional' | 'bicoFinoFeminino' | 'perfilado' | 'botinaBicoFino';
 

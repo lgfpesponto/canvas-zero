@@ -11,7 +11,9 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth, PRODUCTION_STATUSES, EXTRAS_STATUSES, BELT_STATUSES } from '@/contexts/AuthContext';
 import { requiresJustification, type JustificationKind } from '@/lib/statusRegression';
 import { isTransitionAllowed } from '@/lib/statusTransitions';
-import { podeConsertar1Pe } from '@/lib/montagemValores';
+import { podeConsertar1Pe, precisaEscolherCobrancaMontagem } from '@/lib/montagemValores';
+import { DESMANCHAR_STATUSES } from '@/lib/order-logic';
+import { EnvioMontagemDialog, type EnvioMontagemItem, type EnvioMontagemResultado } from './EnvioMontagemDialog';
 import { RetornoMontagemActions, type TipoRetornoMontagem } from './RetornoMontagemActions';
 import { BulkBlockedDialog, type BlockedItem } from '@/components/BulkBlockedDialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -25,6 +27,7 @@ interface SelOrder {
   status: string;
   vendedor?: string;
   tipoExtra?: string | null;
+  erroDePedidoId?: string | null;
   historico: any[];
   dataCriacao?: string;
   horaCriacao?: string;
@@ -57,6 +60,7 @@ export default function BulkProgressChanger({ ids, onDone, formatDateBR }: Props
   const [showConfirm, setShowConfirm] = useState(false);
   const [showJustify, setShowJustify] = useState(false);
   const [reason, setReason] = useState('');
+  const [envioMontagem, setEnvioMontagem] = useState<EnvioMontagemItem[]>([]);
   const [blockedDialog, setBlockedDialog] = useState<{ open: boolean; destino: string; blocked: BlockedItem[]; movedCount: number }>({
     open: false, destino: '', blocked: [], movedCount: 0,
   });
@@ -67,7 +71,7 @@ export default function BulkProgressChanger({ ids, onDone, formatDateBR }: Props
     (async () => {
       const { data } = await supabase
         .from('orders')
-        .select('id, numero, status, vendedor, tipo_extra, historico, data_criacao, hora_criacao')
+        .select('id, numero, status, vendedor, tipo_extra, erro_de_pedido_id, historico, data_criacao, hora_criacao')
         .in('id', ids);
       if (cancelled) return;
       setOrders((data || []).map((r: any) => ({
@@ -76,6 +80,7 @@ export default function BulkProgressChanger({ ids, onDone, formatDateBR }: Props
         status: r.status,
         vendedor: r.vendedor || undefined,
         tipoExtra: r.tipo_extra || undefined,
+        erroDePedidoId: r.erro_de_pedido_id || undefined,
         historico: Array.isArray(r.historico) ? r.historico : [],
         dataCriacao: r.data_criacao || '',
         horaCriacao: r.hora_criacao || '',
@@ -88,8 +93,9 @@ export default function BulkProgressChanger({ ids, onDone, formatDateBR }: Props
     const hasBelts = orders.some(o => o.tipoExtra === 'cinto');
     const hasExtras = orders.some(o => o.tipoExtra && o.tipoExtra !== 'cinto');
     const hasBotas = orders.some(o => !o.tipoExtra);
+    const hasDesmanchar = orders.some(o => o.tipoExtra === 'desmanchar');
     let list = hasBelts && !hasExtras && !hasBotas ? BELT_STATUSES
-      : hasExtras && !hasBelts && !hasBotas ? EXTRAS_STATUSES
+      : hasExtras && !hasBelts && !hasBotas ? (hasDesmanchar ? DESMANCHAR_STATUSES : EXTRAS_STATUSES)
       : hasBotas && !hasBelts && !hasExtras ? PRODUCTION_STATUSES
       : [...new Set([...PRODUCTION_STATUSES, ...BELT_STATUSES, ...EXTRAS_STATUSES])];
     if (orders.length === 1) {
@@ -108,16 +114,25 @@ export default function BulkProgressChanger({ ids, onDone, formatDateBR }: Props
     setShowJustify(false);
   };
 
-  const handleApply = async () => {
+  const handleApply = async (jaResolvidos: Set<string> = new Set(), jaAplicados = 0) => {
     if (!selectedProgress) { toast.error('Selecione uma etapa de produção.'); return; }
     if (selectedProgress === 'Cancelado' && !observacao.trim()) {
       toast.error('Informe o motivo do cancelamento.');
       return;
     }
 
+    // Desmanchar e pedido de erro indo para a montagem: escolher a cobrança antes de mover.
+    if (jaResolvidos.size === 0) {
+      const especiais = orders
+        .filter(o => precisaEscolherCobrancaMontagem(o, selectedProgress))
+        .map(o => ({ id: o.id, numero: o.numero, status: o.status }));
+      if (especiais.length > 0) { setEnvioMontagem(especiais); return; }
+    }
+
     const regressions: RegressionItem[] = [];
     const normals: SelOrder[] = [];
     orders.forEach(ord => {
+      if (jaResolvidos.has(ord.id)) return;
       const kind = requiresJustification(ord.status, selectedProgress, ord.tipoExtra);
       if (kind) {
         let desdeData = ord.dataCriacao || '';
@@ -138,7 +153,7 @@ export default function BulkProgressChanger({ ids, onDone, formatDateBR }: Props
 
     const baseObs = observacao.trim();
     const blockedItems: BlockedItem[] = [];
-    let applied = 0;
+    let applied = jaAplicados;
     if (normals.length > 0) {
       setBulkProgress({ current: 0, total: normals.length });
       try {
@@ -174,6 +189,16 @@ export default function BulkProgressChanger({ ids, onDone, formatDateBR }: Props
     }
     reset();
     onDone();
+  };
+
+  const handleEnvioMontagemDone = async (res: EnvioMontagemResultado | null) => {
+    const ids = new Set(envioMontagem.map(i => i.id));
+    setEnvioMontagem([]);
+    if (!res) return;
+    if (res.blocked.length > 0) {
+      setBlockedDialog({ open: true, destino: selectedProgress, blocked: res.blocked, movedCount: res.ok });
+    }
+    await handleApply(ids, res.ok);
   };
 
   const handleConfirmRegression = async () => {
@@ -263,7 +288,7 @@ export default function BulkProgressChanger({ ids, onDone, formatDateBR }: Props
         <Button
           size="sm"
           disabled={!!bulkProgress || !selectedProgress || (selectedProgress === 'Cancelado' && !observacao.trim())}
-          onClick={handleApply}
+          onClick={() => handleApply()}
         >
           {bulkProgress ? (
             <span className="inline-flex items-center gap-2">
@@ -276,6 +301,8 @@ export default function BulkProgressChanger({ ids, onDone, formatDateBR }: Props
           Limpar
         </Button>
       </div>
+
+      <EnvioMontagemDialog itens={envioMontagem} destino={selectedProgress} onDone={handleEnvioMontagemDone} />
 
       <BulkBlockedDialog
         open={blockedDialog.open}

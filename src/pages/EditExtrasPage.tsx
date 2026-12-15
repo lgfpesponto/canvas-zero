@@ -14,7 +14,7 @@ import { Textarea } from '@/components/ui/textarea';
 import SearchableSelect from '@/components/SearchableSelect';
 import { toast } from 'sonner';
 import { TemplateTag } from '@/components/orders/TemplateTag';
-import { TIPOS_COURO, CORES_COURO, getCoresCouroFiltradas, TAMANHOS, couroExtraAdicional } from '@/lib/orderFieldsConfig';
+import { TIPOS_COURO, CORES_COURO, getCoresCouroFiltradas, TAMANHOS, couroExtraAdicional, MODELOS, getTamanhosForModelo } from '@/lib/orderFieldsConfig';
 import { EXTRA_PRODUCTS, EXTRA_PRODUCT_NAME_MAP, PALMILHA_FORMATO_BICO, PALMILHA_PRECO_UNITARIO } from '@/lib/extrasConfig';
 import { ArrowLeft, Save, X, Plus } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -56,6 +56,8 @@ const EditExtrasPage = () => {
       corTiras: det.corTiras || '',
       qualSola: det.qualSola || '',
       trocaGaspea: det.trocaGaspea || 'Não',
+      modeloMontar: det.modeloMontar || '',
+      tamanhoMontar: det.tamanhoMontar || '',
       tipoCouro: det.tipoCouro || '',
       corCouro: det.corCouro || '',
       vaiCanivete: det.vaiCanivete || 'Não',
@@ -151,7 +153,7 @@ const EditExtrasPage = () => {
 
   const PRODUCT_FIELDS: Record<string, string[]> = {
     tiras_laterais: ['corTiras', 'numeroPedidoBotaVinculo'],
-    desmanchar: ['qualSola', 'trocaGaspea', 'numeroPedidoBotaVinculo'],
+    desmanchar: ['qualSola', 'trocaGaspea', 'numeroPedidoBotaVinculo', 'modeloMontar', 'tamanhoMontar'],
     kit_canivete: ['tipoCouro', 'corCouro', 'vaiCanivete', 'numeroPedidoBotaVinculo'],
     kit_faca: ['tipoCouro', 'corCouro', 'vaiCanivete', 'numeroPedidoBotaVinculo'],
     carimbo_fogo: ['qtdCarimbos', 'descCarimbos', 'ondeAplicado', 'numeroPedidoBotaVinculo', 'vinculadoBota'],
@@ -173,6 +175,10 @@ const EditExtrasPage = () => {
     if (!form.numeroPedidoBota?.trim()) {
       toast.error('Preencha o Nº do pedido');
       return;
+    }
+    if (productId === 'desmanchar') {
+      if (!form.modeloMontar) { toast.error('Selecione o modelo'); return; }
+      if (!form.tamanhoMontar) { toast.error('Selecione qual tamanho vai montar'); return; }
     }
     if (productId === 'bota_pronta_entrega') {
       for (let i = 0; i < botasPE.length; i++) {
@@ -213,6 +219,11 @@ const EditExtrasPage = () => {
       const relevantKeys = PRODUCT_FIELDS[productId] || [];
       for (const key of relevantKeys) {
         if (form[key] !== undefined && form[key] !== '') detalhes[key] = form[key];
+      }
+      // Marcas de cobrança da montagem não são campos do formulário: preservar ao editar.
+      const anteriores = (order.extraDetalhes || {}) as Record<string, any>;
+      for (const key of ['montagem_erro', 'montagem_conserto_1pe']) {
+        if (anteriores[key] !== undefined) detalhes[key] = anteriores[key];
       }
     }
 
@@ -314,6 +325,24 @@ const EditExtrasPage = () => {
                   <SelectContent>
                     <SelectItem value="Sim">Sim (+R$ 35)</SelectItem>
                     <SelectItem value="Não">Não</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Modelo *</Label>
+                <Select value={form.modeloMontar || ''} onValueChange={v => { set('modeloMontar', v); if (form.tamanhoMontar && !getTamanhosForModelo(v).includes(form.tamanhoMontar)) set('tamanhoMontar', ''); }}>
+                  <SelectTrigger><SelectValue placeholder="Selecione o modelo" /></SelectTrigger>
+                  <SelectContent>
+                    {MODELOS.map(m => <SelectItem key={m.label} value={m.label}>{m.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Qual tamanho vai montar? *</Label>
+                <Select value={form.tamanhoMontar || ''} onValueChange={v => set('tamanhoMontar', v)} disabled={!form.modeloMontar}>
+                  <SelectTrigger><SelectValue placeholder={form.modeloMontar ? 'Selecione o tamanho' : 'Escolha o modelo primeiro'} /></SelectTrigger>
+                  <SelectContent>
+                    {getTamanhosForModelo(form.modeloMontar).map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>

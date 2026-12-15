@@ -1,7 +1,7 @@
 import { useAuth, PRODUCTION_STATUSES, PRODUCTION_STATUSES_USER, EXTRAS_STATUSES, BELT_STATUSES, orderBarcodeValue, matchOrderBarcode, type Order } from '@/contexts/AuthContext';
 import { useOrders, fetchOrderByScan, fetchVendedores, fetchAllFilteredOrders, fetchAllFilteredOrderIds, fetchOrdersByIds, type OrderFilters, fetchIdsMudouParaStatus } from '@/hooks/useOrders';
 import { supabase } from '@/integrations/supabase/client';
-import { dbRowToOrder, getOrderFinalValue } from '@/lib/order-logic';
+import { dbRowToOrder, getOrderFinalValue, DESMANCHAR_STATUSES } from '@/lib/order-logic';
 import { EXTRA_PRODUCTS, EXTRA_PRODUCT_NAME_MAP } from '@/lib/extrasConfig';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -24,7 +24,8 @@ import { generateReportPDF, generateProductionSheetPDF } from '@/lib/pdfGenerato
 import { generateFichaAdesivaPDF } from '@/lib/fichaAdesivaPdf';
 import { requiresJustification, type JustificationKind } from '@/lib/statusRegression';
 import { isTransitionAllowed } from '@/lib/statusTransitions';
-import { podeConsertar1Pe } from '@/lib/montagemValores';
+import { podeConsertar1Pe, precisaEscolherCobrancaMontagem } from '@/lib/montagemValores';
+import { EnvioMontagemDialog, type EnvioMontagemItem, type EnvioMontagemResultado } from '@/components/orders/EnvioMontagemDialog';
 import { RetornoMontagemActions } from '@/components/orders/RetornoMontagemActions';
 import { BulkBlockedDialog, type BlockedItem } from '@/components/BulkBlockedDialog';
 import { LoadingValue } from '@/components/ui/LoadingValue';
@@ -157,6 +158,7 @@ const ReportsPage = () => {
   const [showRegressionModal, setShowRegressionModal] = useState(false);
   const [regressionItems, setRegressionItems] = useState<{ id: string; numero: string; current: string; next: string; desdeData: string; desdeHora: string; kind: JustificationKind }[]>([]);
   const [normalIds, setNormalIds] = useState<string[]>([]);
+  const [envioMontagem, setEnvioMontagem] = useState<EnvioMontagemItem[]>([]);
   const [regressionReason, setRegressionReason] = useState('');
   const [blockedDialog, setBlockedDialog] = useState<{ open: boolean; destino: string; blocked: BlockedItem[]; movedCount: number }>({ open: false, destino: '', blocked: [], movedCount: 0 });
 
@@ -595,13 +597,24 @@ const ReportsPage = () => {
     refetchOrders();
   };
 
-  const handleBulkProgressUpdate = async () => {
+  const handleBulkProgressUpdate = async (jaResolvidos: Set<string> = new Set(), jaAplicados = 0) => {
     if (!selectedProgress) { toast.error('Selecione uma etapa de produção.'); return; }
+
+    // Desmanchar e pedido de erro indo para a montagem: escolher a cobrança antes de mover.
+    if (jaResolvidos.size === 0) {
+      const especiais: EnvioMontagemItem[] = [];
+      selectedIds.forEach(id => {
+        const ord = mergedOrdersMap.get(id);
+        if (ord && precisaEscolherCobrancaMontagem(ord, selectedProgress)) especiais.push({ id, numero: ord.numero, status: ord.status });
+      });
+      if (especiais.length > 0) { setEnvioMontagem(especiais); return; }
+    }
 
     // Detecta transições que exigem justificativa (regressão / pausa / cancelamento)
     const regressions: { id: string; numero: string; current: string; next: string; desdeData: string; desdeHora: string; kind: JustificationKind }[] = [];
     const normals: string[] = [];
     selectedIds.forEach(id => {
+      if (jaResolvidos.has(id)) return;
       const ord = mergedOrdersMap.get(id);
       if (!ord) { normals.push(id); return; }
       const kind = requiresJustification(ord.status, selectedProgress, ord.tipoExtra);
@@ -672,7 +685,18 @@ const ReportsPage = () => {
       return;
     }
 
-    finalizeBulkUpdate(normals.length - blockedItems.length);
+    finalizeBulkUpdate(normals.length - blockedItems.length + jaAplicados);
+  };
+
+  const handleEnvioMontagemDone = async (res: EnvioMontagemResultado | null) => {
+    const ids = new Set(envioMontagem.map(i => i.id));
+    setEnvioMontagem([]);
+    if (!res) return;
+    setSelectedIds(prev => { const next = new Set(prev); ids.forEach(id => next.delete(id)); return next; });
+    if (res.blocked.length > 0) {
+      setBlockedDialog({ open: true, destino: selectedProgress, blocked: res.blocked, movedCount: res.ok });
+    }
+    await handleBulkProgressUpdate(ids, res.ok);
   };
 
   const handleConfirmRegression = async () => {
@@ -1745,8 +1769,9 @@ const ReportsPage = () => {
             const hasBelts = selectedOrders.some(o => o.tipoExtra === 'cinto');
             const hasExtras = selectedOrders.some(o => o.tipoExtra && o.tipoExtra !== 'cinto');
             const hasBotas = selectedOrders.some(o => !o.tipoExtra);
+            const hasDesmanchar = selectedOrders.some(o => o.tipoExtra === 'desmanchar');
             let statusList = hasBelts && !hasExtras && !hasBotas ? BELT_STATUSES
-              : hasExtras && !hasBelts && !hasBotas ? EXTRAS_STATUSES
+              : hasExtras && !hasBelts && !hasBotas ? (hasDesmanchar ? DESMANCHAR_STATUSES : EXTRAS_STATUSES)
               : hasBotas && !hasBelts && !hasExtras ? PRODUCTION_STATUSES
               : [...new Set([...PRODUCTION_STATUSES, ...BELT_STATUSES, ...EXTRAS_STATUSES])];
             // Se exatamente 1 pedido selecionado, filtra para mostrar apenas etapas válidas
@@ -1779,7 +1804,7 @@ const ReportsPage = () => {
           <DialogFooter className="mt-4">
             <button onClick={() => setShowProgressModal(false)} disabled={!!bulkProgress} className="px-4 py-2 rounded-lg bg-muted text-foreground font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed">Cancelar</button>
             <button
-              onClick={handleBulkProgressUpdate}
+              onClick={() => handleBulkProgressUpdate()}
               disabled={!!bulkProgress || (selectedProgress === 'Cancelado' && !progressObservacao.trim())}
               className="px-4 py-2 rounded-lg orange-gradient text-primary-foreground font-bold text-sm hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed min-w-[80px]"
             >
@@ -1983,6 +2008,8 @@ const ReportsPage = () => {
           </>
         );
       })()}
+
+      <EnvioMontagemDialog itens={envioMontagem} destino={selectedProgress} onDone={handleEnvioMontagemDone} />
 
       {/* Bulk delete confirmation */}
       <AlertDialog open={showBulkDeleteDialog} onOpenChange={setShowBulkDeleteDialog}>

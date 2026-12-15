@@ -101,6 +101,16 @@ const EXTRAS_FLOW: Record<string, string[]> = {
   'Pago': [],
 };
 
+/** Fluxo do Desmanchar: igual aos extras, com passagem pela montagem. */
+const DESMANCHAR_FLOW: Record<string, string[]> = {
+  ...EXTRAS_FLOW,
+  'Em aberto': ['Produzindo', 'Montagem', 'Montagem Ailton', 'Expedição'],
+  'Produzindo': ['Em aberto', 'Montagem', 'Montagem Ailton', 'Expedição'],
+  'Montagem': ['Baixa Montagem'],
+  'Montagem Ailton': ['Baixa Montagem'],
+  'Baixa Montagem': ['Expedição'],
+};
+
 /**
  * Fluxo do cinto (`tipoExtra === 'cinto'`).
  * Igual ao FLOW da bota, **sem a etapa "Montagem"**:
@@ -168,6 +178,7 @@ function isCinto(ctx?: TransitionContext): boolean {
 
 function pickFlow(ctx?: TransitionContext): Record<string, string[]> {
   if (isCinto(ctx)) return BELT_FLOW;
+  if (ctx?.tipoExtra === 'desmanchar') return DESMANCHAR_FLOW;
   if (isPureExtra(ctx)) return EXTRAS_FLOW;
   return FLOW;
 }

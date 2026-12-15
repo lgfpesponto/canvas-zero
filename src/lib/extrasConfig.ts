@@ -39,6 +39,8 @@ export const EXTRA_DETAIL_LABELS: Record<string, string> = {
   corTiras: 'Cor das Tiras',
   qualSola: 'Sola',
   trocaGaspea: 'Troca de Gáspea/Taloneira',
+  modeloMontar: 'Modelo',
+  tamanhoMontar: 'Tamanho que vai montar',
   tipoCouro: 'Tipo de Couro',
   corCouro: 'Cor do Couro',
   vaiCanivete: 'Vai o Canivete',
@@ -84,6 +86,7 @@ export const EXTRA_DETAIL_LABELS: Record<string, string> = {
 /** Keys to exclude from display in order details */
 export const EXTRA_INTERNAL_KEYS = new Set([
   'numeroPedidoBota', 'numeroPedido', 'valor', 'valorTotal',
+  'montagem_erro', 'montagem_conserto_1pe',
 ]);
 
 /** Check if a value is "empty" for display purposes */

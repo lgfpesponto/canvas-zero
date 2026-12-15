@@ -123,6 +123,8 @@ const PRODUCT_GROUPABLE_FIELDS: Record<string, { key: string; label: string }[]>
   desmanchar: [
     { key: 'qualSola', label: 'Sola' },
     { key: 'trocaGaspea', label: 'Troca Gáspea' },
+    { key: 'modeloMontar', label: 'Modelo' },
+    { key: 'tamanhoMontar', label: 'Tamanho que vai montar' },
   ],
   tiras_laterais: [
     { key: 'corTiras', label: 'Cor das Tiras' },

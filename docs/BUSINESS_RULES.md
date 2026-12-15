@@ -582,3 +582,10 @@ Estas regras vivem no **código**, não no snapshot de `ficha_versoes`. Salvar u
 - Na baixa, o conserto cobra **50% da mão de obra do modelo**, não do preço de venda: R$ 19 → R$ 9,50; R$ 21 → R$ 10,50; R$ 23 → R$ 11,50, multiplicado pela quantidade do pedido.
 - Erro montagem continua sem nova cobrança; selecionar uma opção desmarca a outra. Montagem normal mantém o valor integral.
 - A lista de baixas e o PDF em duas vias discriminam consertos e seus totais.
+
+## Desmanchar e pedido de erro na montagem
+
+- Desmanchar: "Modelo" e "Qual tamanho vai montar?" são obrigatórios, ficam por último e não somam valor. Os tamanhos seguem o modelo, como na ficha da bota.
+- Desmanchar é o único extra que passa por Montagem / Montagem Ailton / Baixa Montagem.
+- Ao enviar Desmanchar ou pedido de erro para a montagem, escolher: cobrar montagem (inteira), erro montagem (não cobra) ou cobrar 1 pé (50%). A baixa e os resumos da montagem seguem a escolha.
+- O valor de montagem do Desmanchar vem do modelo preenchido no próprio pedido.

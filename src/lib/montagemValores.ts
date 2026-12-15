@@ -74,3 +74,20 @@ export function podeConsertar1Pe(atual: string, destino: string, tipoExtra?: str
   return !tipoExtra && ETAPAS_POS_MONTAGEM.has(atual)
     && (destino === 'Montagem' || destino === 'Montagem Ailton');
 }
+
+const ETAPAS_SEM_ENVIO_MONTAGEM = new Set(['Montagem', 'Montagem Ailton', 'Cancelado', 'Cobrado', 'Pago']);
+
+/**
+ * Desmanchar e pedido de erro escolhem a cobrança (normal / erro montagem / 1 pé)
+ * ao serem enviados para a montagem. O pedido de erro que volta das etapas finais
+ * segue o retorno com justificativa já existente.
+ */
+export function precisaEscolherCobrancaMontagem(
+  pedido: { status: string; tipoExtra?: string | null; erroDePedidoId?: string | null },
+  destino: string,
+): boolean {
+  if (destino !== 'Montagem' && destino !== 'Montagem Ailton') return false;
+  if (ETAPAS_SEM_ENVIO_MONTAGEM.has(pedido.status)) return false;
+  if (pedido.tipoExtra === 'desmanchar') return true;
+  return !pedido.tipoExtra && !!pedido.erroDePedidoId && !ETAPAS_POS_MONTAGEM.has(pedido.status);
+}

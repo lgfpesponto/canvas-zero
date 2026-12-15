@@ -74,6 +74,13 @@ export const EXTRAS_STATUSES = [
   "Em aberto", "Produzindo", "Expedição", "Entregue", "Conferido", "Cobrado", "Pago", "Cancelado"
 ];
 
+/** Desmanchar é o único extra que passa pela montagem. */
+export const DESMANCHAR_STATUSES = [
+  "Erro",
+  "Em aberto", "Produzindo", "Montagem", "Montagem Ailton", "Baixa Montagem",
+  "Expedição", "Entregue", "Conferido", "Cobrado", "Pago", "Cancelado"
+];
+
 export const BELT_STATUSES = [
   "Erro",
   "Em aberto", "Impresso", "Aguardando", "Aguardando Couro", "Emprestado",
