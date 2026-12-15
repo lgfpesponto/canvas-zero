@@ -226,6 +226,10 @@ const EditExtrasPage = () => {
       for (const key of ['montagem_erro', 'montagem_conserto_1pe']) {
         if (anteriores[key] !== undefined) detalhes[key] = anteriores[key];
       }
+      // Modelo usado na cobrança da montagem acompanha o modelo do Desmanchar já enviado.
+      if (anteriores.montagem_modelo !== undefined) {
+        detalhes.montagem_modelo = productId === 'desmanchar' && form.modeloMontar ? form.modeloMontar : anteriores.montagem_modelo;
+      }
     }
 
     const payload = {

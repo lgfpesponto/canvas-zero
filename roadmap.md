@@ -54,9 +54,10 @@
 - [x] Contexto de sessão estabilizado: 12 testes passaram; Prazo visível na tela da usuária sem erro; visita local deslogada redireciona ao login sem erros
 
 - [x] Desmanchar: campos obrigatórios "Modelo" e "Qual tamanho vai montar?" (tamanhos conforme o modelo, como na ficha), sem valor; 23 testes passaram
-- [ ] Desmanchar: conferir no banco se 4-1227DESM e 4-1228DESM ficaram com tamanho 35 — bloqueado: banco em manutenção até ~15:00 UTC de 15/12; modelo desses dois ainda não informado pela usuária
+- [x] Desmanchar: 4-1227DESM e 4-1228DESM conferidos no banco com tamanho 35
+- [ ] Desmanchar: preencher modelo e sola de 4-1227DESM e 4-1228DESM — aguardando a usuária informar o modelo
 - [x] Montagem: telas de mudança de progresso mostram cobrar montagem / erro montagem / cobrar 1 pé para Desmanchar e pedido de erro
-- [ ] Montagem: reaplicar/conferir a 2ª migração (montagem_enviar_especial com 4 argumentos lendo extra_detalhes.modeloMontar; montagem_baixar_pedido e montagem_baixas_periodo lendo modeloMontar no lugar de montagem_modelo) — bloqueado: banco em manutenção até ~15:00 UTC de 15/12, resultado desconhecido
+- [x] Montagem: montagem_enviar_especial lê extra_detalhes.modeloMontar e grava montagem_modelo, usado pela baixa e pelos resumos; migração aplicada após a manutenção
 - [ ] Montagem: conferir o fluxo com login real — bloqueado: sessão indisponível no Supabase externo
 
 - [x] Desmanchar: ficha A5 (cabeçalho, canhoto e sola) e etiqueta 60×40 imprimem modelo e tamanho que vão montar; 4 testes passaram e PDFs de teste conferidos (código de barras não renderiza no ambiente de teste)
