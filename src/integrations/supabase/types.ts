@@ -3819,6 +3819,20 @@ export type Database = {
           vendas: number
         }[]
       }
+      get_sales_chart_vendedor: {
+        Args: {
+          bucket_mode?: string
+          end_date: string
+          products?: string[]
+          start_date: string
+        }
+        Returns: {
+          bucket_date: string
+          bucket_end: string
+          series: string
+          vendas: number
+        }[]
+      }
       get_vendedores_distinct: {
         Args: Record<PropertyKey, never>
         Returns: string[]
