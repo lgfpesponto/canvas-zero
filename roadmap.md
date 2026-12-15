@@ -58,3 +58,5 @@
 - [x] Montagem: telas de mudança de progresso mostram cobrar montagem / erro montagem / cobrar 1 pé para Desmanchar e pedido de erro
 - [ ] Montagem: reaplicar/conferir a 2ª migração (montagem_enviar_especial com 4 argumentos lendo extra_detalhes.modeloMontar; montagem_baixar_pedido e montagem_baixas_periodo lendo modeloMontar no lugar de montagem_modelo) — bloqueado: banco em manutenção até ~15:00 UTC de 15/12, resultado desconhecido
 - [ ] Montagem: conferir o fluxo com login real — bloqueado: sessão indisponível no Supabase externo
+
+- [x] Desmanchar: ficha A5 (cabeçalho, canhoto e sola) e etiqueta 60×40 imprimem modelo e tamanho que vão montar; 4 testes passaram e PDFs de teste conferidos (código de barras não renderiza no ambiente de teste)

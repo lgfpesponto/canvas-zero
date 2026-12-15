@@ -29,3 +29,4 @@
 - Deadline configuration navigation and page content share `canAccessPrazo`; direct tab access must use the same check as menu visibility to prevent inconsistent access.
 - Authentication context identity lives in a dedicated non-component module; provider/helper hot updates must reuse it so existing consumers never lose their provider.
 - Desmanchar and error orders reach assembly through `EnvioMontagemDialog` and the `montagem_enviar_especial` RPC, gated by `precisaEscolherCobrancaMontagem`; the Desmanchar assembly rate reads `extra_detalhes.modeloMontar`, so charging flags are set server-side and one dialog serves every progress control.
+- Desmanchar print data (model/size to assemble, chosen sole) comes from `getDesmancharFicha` in `src/lib/desmancharFicha.ts`; the order row keeps placeholder size/model, so every printout must read the extra details through this helper.

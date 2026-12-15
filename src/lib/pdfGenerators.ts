@@ -5,6 +5,7 @@ import { orderBarcodeValue } from '@/contexts/AuthContext';
 import { recordPrintHistory } from '@/lib/printHistory';
 import { getOrderFinalValue } from '@/lib/order-logic';
 import { getBolaGrandeQtd } from '@/lib/bolaGrande';
+import { desmancharModeloLabel, getDesmancharFicha } from '@/lib/desmancharFicha';
 
 /**
  * Stamps "Página X-Y" in the top-right corner of every page.
@@ -277,7 +278,9 @@ export async function generateProductionSheetPDF(ordersToExport: any[], meta?: {
     const rhMaxW = qrX - hx2 - 4;
     let rhY = hy;
 
-    let tamText = `${order.tamanho || ''}${order.genero ? ' ' + order.genero.substring(0, 3).toLowerCase() + '.' : ''}`;
+    // Desmanchar: tamanho e modelo que vão montar ficam em extra_detalhes.
+    const desm = getDesmancharFicha(order);
+    let tamText = `${(desm ? desm.tamanho : order.tamanho) || ''}${order.genero ? ' ' + order.genero.substring(0, 3).toLowerCase() + '.' : ''}`;
     if (order.sobMedida) {
       tamText += ` | sob medida${order.sobMedidaDesc ? ': ' + order.sobMedidaDesc : ''}`;
     }
@@ -300,7 +303,7 @@ export async function generateProductionSheetPDF(ordersToExport: any[], meta?: {
     doc.text(modLabel, hx2, rhY);
     doc.setFont('helvetica', 'normal');
     const modLabelW = doc.getTextWidth(modLabel);
-    const modeloText = (order.modelo || '').toLowerCase();
+    const modeloText = (desm ? desmancharModeloLabel(desm) : (order.modelo || '')).toLowerCase();
     const modLines = doc.splitTextToSize(modeloText, rhMaxW - modLabelW);
     modLines.forEach((line: string, li: number) => {
       doc.text(line, hx2 + modLabelW, rhY + li * 4);
@@ -356,10 +359,12 @@ export async function generateProductionSheetPDF(ordersToExport: any[], meta?: {
     // SOLADOS
     const soladoFields: CatField[] = [];
     const solaType = `${order.solado || 'Borracha'} ${order.formatoBico || 'quadrada'}`.toLowerCase();
-    soladoFields.push({ label: 'Tipo:', value: solaType });
+    // Desmanchar não tem solado/bico de bota: mostra a sola escolhida no próprio extra.
+    if (desm) { if (desm.sola) soladoFields.push({ label: 'Sola:', value: desm.sola.toLowerCase() }); }
+    else soladoFields.push({ label: 'Tipo:', value: solaType });
     if (order.corSola && order.solado !== 'Rústica') soladoFields.push({ label: 'Cor:', value: order.corSola.toLowerCase() });
     if (order.corVira && order.solado !== 'Rústica' && !['Bege', 'Neutra'].includes(order.corVira)) soladoFields.push({ label: 'Vira:', value: order.corVira.toLowerCase() });
-    categories.push({ title: 'SOLADOS', fields: soladoFields });
+    if (soladoFields.length) categories.push({ title: 'SOLADOS', fields: soladoFields });
 
     // BORDADOS
     const bordadoFields: CatField[] = [];
@@ -588,13 +593,15 @@ export async function generateProductionSheetPDF(ordersToExport: any[], meta?: {
 
     const line1 = `Nº pedido: ${orderNumClean}`;
     const isRustica = order.solado === 'Rústica';
-    const line2 = [
-      order.tamanho,
-      abbrevSolado(order.solado || 'borracha'),
-      isRustica ? '' : abbrevCorSola(order.corSola),
-    ].filter(Boolean).join(' ');
+    const line2 = desm
+      ? [desm.tamanho, desm.sola].filter(Boolean).join(' ')
+      : [
+        order.tamanho,
+        abbrevSolado(order.solado || 'borracha'),
+        isRustica ? '' : abbrevCorSola(order.corSola),
+      ].filter(Boolean).join(' ');
     const viraText = (!isRustica && order.corVira && !['Bege', 'Neutra'].includes(order.corVira)) ? ` vira ${order.corVira.toLowerCase()}` : '';
-    const line3 = `${abbrevBico(order.formatoBico)}${viraText}`;
+    const line3 = desm ? `DESM. ${desm.modelo}`.trim() : `${abbrevBico(order.formatoBico)}${viraText}`;
     const formaVal = (order as any).forma || '';
     const line4 = formaVal ? `FORMA: ${formaVal}` : '';
 

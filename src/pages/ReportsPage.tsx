@@ -22,6 +22,7 @@ import OrderCard from '@/components/OrderCard';
 import { useAjustesPendentesIds } from '@/hooks/useAjustesPendentesIds';
 import { generateReportPDF, generateProductionSheetPDF } from '@/lib/pdfGenerators';
 import { generateFichaAdesivaPDF } from '@/lib/fichaAdesivaPdf';
+import { imprimeFichaAdesiva } from '@/lib/desmancharFicha';
 import { requiresJustification, type JustificationKind } from '@/lib/statusRegression';
 import { isTransitionAllowed } from '@/lib/statusTransitions';
 import { podeConsertar1Pe, precisaEscolherCobrancaMontagem } from '@/lib/montagemValores';
@@ -941,17 +942,17 @@ const ReportsPage = () => {
     } finally {
       setPreparingReport(false);
     }
-    const list = source.filter(order => !order.tipoExtra || order.tipoExtra === 'cinto');
+    const list = source.filter(imprimeFichaAdesiva);
     const ignored = source.length - list.length;
     if (list.length === 0) {
-      toast.warning('Nenhuma bota ou cinto encontrado para imprimir.');
+      toast.warning('Nenhuma bota, cinto ou Desmanchar encontrado para imprimir.');
       return;
     }
     askPrint({
       title: 'Imprimir Fichas Adesivas?',
       description: (
         <ReportConfirmSummary
-          intro="Cada bota ou cinto vira uma etiqueta adesiva 60 × 40 mm (nº do pedido, código de barras e modelo)."
+          intro="Cada bota, cinto ou Desmanchar vira uma etiqueta adesiva 60 × 40 mm (nº do pedido, código de barras e modelo; no Desmanchar, também o tamanho)."
           destaque={{ label: 'Fichas a imprimir', value: `${list.length} ficha${list.length !== 1 ? 's' : ''}` }}
           linhas={[
             ...(ignored > 0 ? [{ label: 'Outros produtos ignorados', value: ignored.toLocaleString('pt-BR') }] : []),

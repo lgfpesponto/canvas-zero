@@ -5,6 +5,7 @@ import { orderBarcodeValue, type Order } from '@/contexts/AuthContext';
 import { getBolaGrandeQtd } from '@/lib/bolaGrande';
 import { recordPrintHistory } from '@/lib/printHistory';
 import { sortOrdersForPrint } from '@/lib/orderPrintSort';
+import { desmancharModeloLabel, getDesmancharFicha, imprimeFichaAdesiva } from '@/lib/desmancharFicha';
 
 export interface FichaAdesivaResult {
   generated: number;
@@ -118,7 +119,7 @@ export async function generateFichaAdesivaPDF(
   orders: Order[],
   meta?: { userName?: string },
 ): Promise<FichaAdesivaResult> {
-  const list = sortOrdersForPrint(orders.filter(order => !order.tipoExtra || order.tipoExtra === 'cinto'));
+  const list = sortOrdersForPrint(orders.filter(imprimeFichaAdesiva));
   const ignored = orders.length - list.length;
   if (list.length === 0) return { generated: 0, ignored };
 
@@ -131,7 +132,10 @@ export async function generateFichaAdesivaPDF(
     if (index > 0) doc.addPage([W, H], 'landscape');
     const isBelt = order.tipoExtra === 'cinto';
     const code = clean(order.numero).replace(/^7E-/, '');
-    const model = isBelt ? 'CINTO' : (clean(order.modelo).toUpperCase() || '—');
+    const desm = getDesmancharFicha(order);
+    const model = desm
+      ? [desmancharModeloLabel(desm), desm.tamanho ? `TAM. ${desm.tamanho}` : ''].filter(Boolean).join(' — ').toUpperCase()
+      : isBelt ? 'CINTO' : (clean(order.modelo).toUpperCase() || '—');
 
     // Marca d'água discreta ao fundo
     doc.setTextColor(225, 225, 225);
