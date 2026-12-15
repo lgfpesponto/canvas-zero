@@ -3904,6 +3904,16 @@ export type Database = {
           quantidade: number
         }[]
       }
+      montagem_enviar_especial: {
+        Args: {
+          _destino: string
+          _modelo?: string
+          _motivo?: string
+          _order_id: string
+          _tipo: string
+        }
+        Returns: Json
+      }
       montagem_marcar_conserto: {
         Args: { _destino: string; _motivo?: string; _order_id: string }
         Returns: Json

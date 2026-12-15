@@ -52,3 +52,7 @@
 - [ ] Prazo: conferir edição e aviso com login real — bloqueado: sessão indisponível no Supabase externo
 
 - [x] Contexto de sessão estabilizado: 12 testes passaram; Prazo visível na tela da usuária sem erro; visita local deslogada redireciona ao login sem erros
+
+- [ ] Desmanchar: campos obrigatórios "Modelo" e "Qual tamanho vai montar?" (tamanhos conforme o modelo, como na ficha), sem valor
+- [x] Desmanchar: pedidos 4-1227DESM e 4-1228DESM da Gabi com tamanho 35 (modelo ainda não informado)
+- [ ] Montagem: Desmanchar e pedidos de erro escolhem cobrança normal / erro montagem / cobrar 1 pé ao ir para Montagem
