@@ -67,3 +67,7 @@
 - [ ] Desmanchar: conferir os novos campos de sola com login real — bloqueado: sessão indisponível no Supabase externo
 
 - [x] Desmanchar: couro R$ 65 nos campos novos de sola (antigos "De couro" mantêm R$ 60); Modelo e Tamanho primeiro, sola liberada só depois dos dois
+
+- [x] Vendedores comum/site: gráfico com períodos, múltiplos produtos e séries iguais ao admin, sem filtro vendedor
+- [x] Vendedores: 13 testes passaram (consulta própria comum/site, períodos, produtos e séries); compilação OK
+- [ ] Vendedores: conferir gráfico com login real — sessão indisponível no Supabase externo

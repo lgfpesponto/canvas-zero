@@ -1,0 +1,1 @@
+ALTER FUNCTION public.get_sales_chart_vendedor(date, date, text, text[]) SECURITY INVOKER;

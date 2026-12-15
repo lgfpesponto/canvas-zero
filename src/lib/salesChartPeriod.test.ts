@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { last12MonthsRange, resolveSalesChartMode, DEFAULT_CHART_PRODUCTS, defaultChartVendedores } from './salesChartPeriod';
+import { last12MonthsRange, resolveSalesChartMode, DEFAULT_CHART_PRODUCTS, defaultChartVendedores, formatSalesChartRows } from './salesChartPeriod';
 
 describe('gráfico de vendas por período', () => {
   it('padrão mostra os últimos 12 meses inteiros', () => {
@@ -21,5 +21,19 @@ describe('gráfico de vendas por período', () => {
   });
   it('pré-marca todos os vendedores exceto estoque', () => {
     expect(defaultChartVendedores(['Estoque', 'Mari', 'Stefany', ''])).toEqual(['Mari', 'Stefany']);
+  });
+});
+
+ describe('séries do gráfico do vendedor', () => {
+  it('soma as vendas de cada semana e mantém os valores diários separados', () => {
+    const rows = Array.from({ length: 9 }, (_, i) => ({ bucket_date: `2026-12-${String(i + 1).padStart(2, '0')}`, series: 'dia', vendas: i + 1 }));
+    const chart = formatSalesChartRows([...rows, { bucket_date: '2026-12-01', series: 'semana', vendas: 999 }], 'dia_semana');
+    expect(chart).toHaveLength(9);
+    expect(chart[0]).toEqual({ name: '01/12', dia: 1, semana: 28, semanaLabel: '1 (01/12–07/12)' });
+    expect(chart[7]).toEqual({ name: '08/12', dia: 8, semana: 17, semanaLabel: '2 (08/12–09/12)' });
+  });
+  it('preserva meses sem vendas e formata anos', () => {
+    expect(formatSalesChartRows([{ bucket_date: '2026-01-01', series: 'mes', vendas: 0 }], 'mes')).toEqual([{ name: 'Jan/26', vendas: 0 }]);
+    expect(formatSalesChartRows([{ bucket_date: '2025-01-01', series: 'ano', vendas: '12' }], 'ano')).toEqual([{ name: '2025', vendas: 12 }]);
   });
 });

@@ -22,7 +22,7 @@
 - Purchase list filtering is isolated in `src/lib/fiscal/comprasFiltros.ts`; list criteria never become DF-e distribution parameters because SEFAZ supports NSU or access-key lookup, not supplier/date filters.
 - Purchase bulk actions retain selection across filters/pages, send science sequentially through the existing proxy, and delete only selected local records through admin-master RLS after confirmation; this avoids concurrent fiscal calls and unintended deletion.
 - Calculator surcharge split (base vs. post-tariff add-ons, including current and legacy development fields) lives in `src/lib/calcAdicionais.ts`; keeps the rule testable and shared by live pricing and saved-quote recalculation.
-- Admin sales chart period bucketing lives in `src/lib/salesChartPeriod.ts`, while `get_sales_chart_admin` checks admin_master and aggregates server-side; the seller dashboard keeps `get_sales_chart` unchanged.
+- Admin sales chart period bucketing lives in `src/lib/salesChartPeriod.ts`, while `get_sales_chart_admin` checks admin_master and aggregates server-side; the seller chart uses `get_sales_chart_vendedor` as SECURITY INVOKER, authenticated profile identity and existing order RLS to restrict results, with URL filters and TanStack Query.
 - Configurable non-business days (`dias_nao_uteis`) are loaded once by `DiasNaoUteisLoader` into the synchronous store in `src/lib/holidays.ts`; deadline code calls `isBusinessDay(date, stage)` through `getOrderDeadlineInfo`, so every screen shares one rule without async deadline math.
 
 - Non-business-day notice names are persisted independently from reasons and stages; display formatting never changes the business-day predicate.
