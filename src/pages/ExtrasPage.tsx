@@ -564,16 +564,6 @@ const ExtrasPage = () => {
         {productId === 'desmanchar' && (
           <>
             <div>
-              <Label>Troca de gáspea/taloneira *</Label>
-              <Select value={form.trocaGaspea} onValueChange={v => set('trocaGaspea', v)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Sim">Sim (+R$ {getOptPrice(productId, 'troca_gaspea', 'Sim', 35)})</SelectItem>
-                  <SelectItem value="Não">Não</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
               <Label>Modelo *</Label>
               <Select value={form.modeloMontar || ''} onValueChange={v => setForm(prev => ({ ...prev, modeloMontar: v, tamanhoMontar: getTamanhosForModelo(v).includes(prev.tamanhoMontar) ? prev.tamanhoMontar : '', ...normalizarSolaDesmanchar(v, prev) }))}>
                 <SelectTrigger><SelectValue placeholder="Selecione o modelo" /></SelectTrigger>
@@ -596,6 +586,16 @@ const ExtrasPage = () => {
               onChange={campos => setForm(prev => ({ ...prev, ...campos }))}
               priceOf={(g, n, f) => getOptPrice(productId, g, n, f)}
             />
+            <div>
+              <Label>Troca de gáspea/taloneira *</Label>
+              <Select value={form.trocaGaspea} onValueChange={v => set('trocaGaspea', v)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Sim">Sim (+R$ {getOptPrice(productId, 'troca_gaspea', 'Sim', 35)})</SelectItem>
+                  <SelectItem value="Não">Não</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </>
         )}
 

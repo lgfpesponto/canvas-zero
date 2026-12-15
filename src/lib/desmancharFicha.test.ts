@@ -38,10 +38,11 @@ describe('preço da sola do Desmanchar (tabela própria, não a da ficha)', () =
   const total = (soladoMontar: string, corSolaMontar = '', corViraMontar = '') =>
     desmancharTotal({ soladoMontar, corSolaMontar, corViraMontar }) - 65;
 
-  it('couro usa o mesmo valor "De couro" do Desmanchar', () => {
-    expect(total('Couro Reta', 'Madeira')).toBe(60);
-    expect(total('Couro Carrapeta', 'Avermelhada')).toBe(60);
-    expect(total('Couro Carrapeta com Espaço Espora', 'Pintada de Preto')).toBe(60);
+  it('couro do Desmanchar é R$ 65; pedido antigo "De couro" mantém os R$ 60 já cobrados', () => {
+    expect(total('Couro Reta', 'Madeira')).toBe(65);
+    expect(total('Couro Carrapeta', 'Avermelhada')).toBe(65);
+    expect(total('Couro Carrapeta com Espaço Espora', 'Pintada de Preto')).toBe(65);
+    expect(desmancharTotal({ qualSola: 'De couro' })).toBe(65 + 60);
   });
   it('borracha marrom ou branca = de cor borracha; borracha preta = preta borracha', () => {
     expect(total('Borracha', 'Marrom')).toBe(40);
@@ -61,7 +62,7 @@ describe('preço da sola do Desmanchar (tabela própria, não a da ficha)', () =
     expect(total('Borracha', 'Preto', 'Preto')).toBe(35);
     expect(total('Borracha', 'Preto', 'Rosa')).toBe(35);
     expect(total('Borracha', 'Preto', 'Bege')).toBe(25);
-    expect(total('Couro Reta', 'Madeira', 'Neutra')).toBe(60);
+    expect(total('Couro Reta', 'Madeira', 'Neutra')).toBe(65);
   });
   it('soma base, sola, vira e troca de gáspea; pedido antigo mantém o valor', () => {
     expect(desmancharTotal({ soladoMontar: 'Borracha', corSolaMontar: 'Marrom', corViraMontar: 'Rosa', trocaGaspea: 'Sim' })).toBe(65 + 40 + 10 + 35);

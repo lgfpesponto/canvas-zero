@@ -25,14 +25,15 @@ export function DesmancharSolaFields({ form, onChange, priceOf }: Props) {
   const mudar = (campo: keyof DesmancharSolaCampos, valor: string) =>
     onChange(normalizarSolaDesmanchar(modelo, { ...atual, [campo]: valor }));
   const sola = desmancharSolaItem(atual, priceOf);
-  const semModelo = !modelo;
+  // Como na ficha: a sola só abre depois do modelo e do tamanho.
+  const semModelo = !modelo || !form.tamanhoMontar;
 
   return (
     <>
       <div>
         <Label>Tipo de sola *</Label>
         <Select value={atual.soladoMontar} onValueChange={v => mudar('soladoMontar', v)} disabled={semModelo}>
-          <SelectTrigger><SelectValue placeholder={semModelo ? 'Escolha o modelo primeiro' : 'Selecione'} /></SelectTrigger>
+          <SelectTrigger><SelectValue placeholder={semModelo ? 'Escolha o modelo e o tamanho primeiro' : 'Selecione'} /></SelectTrigger>
           <SelectContent>
             {o.solados.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
           </SelectContent>
@@ -40,7 +41,7 @@ export function DesmancharSolaFields({ form, onChange, priceOf }: Props) {
       </div>
       <div>
         <Label>Formato do bico *</Label>
-        <Select value={atual.formatoBicoMontar} onValueChange={v => mudar('formatoBicoMontar', v)} disabled={!atual.soladoMontar}>
+        <Select value={atual.formatoBicoMontar} onValueChange={v => mudar('formatoBicoMontar', v)} disabled={semModelo || !atual.soladoMontar}>
           <SelectTrigger><SelectValue placeholder={atual.soladoMontar ? 'Selecione' : 'Escolha o tipo de sola primeiro'} /></SelectTrigger>
           <SelectContent>
             {o.bicos.map(b => <SelectItem key={b} value={b}>{b}</SelectItem>)}

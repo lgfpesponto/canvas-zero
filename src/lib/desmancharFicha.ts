@@ -52,6 +52,8 @@ export function imprimeFichaAdesiva(order: { tipoExtra?: string | null }): boole
 export const DESMANCHAR_BASE = 65;
 export const DESMANCHAR_TROCA_GASPEA = 35;
 export const DESMANCHAR_VIRA_COLORIDA = 10;
+/** Couro nos campos de sola novos. Pedidos antigos (campo único "Qual sola") mantêm os R$ 60 já cobrados. */
+export const DESMANCHAR_SOLA_COURO = 65;
 
 /** Lê o preço cadastrado pelo admin (grupo, nome) ou devolve o padrão. */
 export type DesmancharPriceOf = (group: string, nome: string, fallback: number) => number;
@@ -68,7 +70,7 @@ export function desmancharSolaItem(det: any, priceOf: DesmancharPriceOf = padrao
   const sola = (nome: string, fallback: number, rotulo: string): [string, number] =>
     [rotulo, priceOf('qual_sola', nome, fallback)];
   if (solado) {
-    if (solado.startsWith('Couro')) return sola('De couro', 60, 'Sola de couro');
+    if (solado.startsWith('Couro')) return sola('De couro', DESMANCHAR_SOLA_COURO, 'Sola de couro');
     if (solado === 'Borracha') {
       if (!cor) return null;
       return cor === 'Preto'

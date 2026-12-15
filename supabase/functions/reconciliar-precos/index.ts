@@ -325,7 +325,7 @@ function computeExtraTotal(o: any): number {
       const solado = String(det.soladoMontar || '');
       const corSola = String(det.corSolaMontar || '');
       if (solado) {
-        if (solado.startsWith('Couro')) t += 60;
+        if (solado.startsWith('Couro')) t += 65;
         else if (solado === 'Borracha') { if (corSola) t += corSola === 'Preto' ? 25 : 40; }
         else if (solado === 'Jump' || solado === 'Rústica' || solado === 'Borracha City') t += 30;
         else if (solado === 'Infantil') t += 25;

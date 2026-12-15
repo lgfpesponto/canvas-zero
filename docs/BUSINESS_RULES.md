@@ -585,8 +585,8 @@ Estas regras vivem no **código**, não no snapshot de `ficha_versoes`. Salvar u
 
 ## Desmanchar e pedido de erro na montagem
 
-- Desmanchar: "Modelo" e "Qual tamanho vai montar?" são obrigatórios, ficam por último e não somam valor. Os tamanhos seguem o modelo, como na ficha da bota.
+- Desmanchar: "Modelo" e "Qual tamanho vai montar?" são obrigatórios, vêm primeiro (antes da sola e da troca de gáspea) e não somam valor; a sola só abre depois dos dois. Os tamanhos seguem o modelo, como na ficha da bota.
 - Desmanchar é o único extra que passa por Montagem / Montagem Ailton / Baixa Montagem.
 - Ao enviar Desmanchar ou pedido de erro para a montagem, escolher: cobrar montagem (inteira), erro montagem (não cobra) ou cobrar 1 pé (50%). A baixa e os resumos da montagem seguem a escolha.
 - O valor de montagem do Desmanchar vem do modelo preenchido no próprio pedido.
-- Sola do Desmanchar: preenchida como na ficha (tipo de sola, formato do bico, cor da sola, cor da vira), mas com preço próprio: couro R$ 60; borracha preta R$ 25; borracha marrom/branca R$ 40; jump R$ 30; infantil R$ 25; PVC R$ 25; PVC off white R$ 40; rústica R$ 30; borracha city R$ 30; vira preta ou rosa +R$ 10. Base R$ 65; troca de gáspea/taloneira R$ 35.
+- Sola do Desmanchar: preenchida como na ficha (tipo de sola, formato do bico, cor da sola, cor da vira), mas com preço próprio: couro R$ 65 (pedidos antigos com "De couro" mantêm R$ 60); borracha preta R$ 25; borracha marrom/branca R$ 40; jump R$ 30; infantil R$ 25; PVC R$ 25; PVC off white R$ 40; rústica R$ 30; borracha city R$ 30; vira preta ou rosa +R$ 10. Base R$ 65; troca de gáspea/taloneira R$ 35.

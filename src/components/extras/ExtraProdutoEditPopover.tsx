@@ -45,7 +45,7 @@ export default function ExtraProdutoEditPopover({ produto }: Props) {
       qual_sola: [
         { nome: 'Preta borracha', preco: 25 },
         { nome: 'De cor borracha', preco: 40 },
-        { nome: 'De couro', preco: 60 },
+        { nome: 'De couro', preco: 65 },
       ],
       troca_gaspea: [
         { nome: 'Sim', preco: 35 },

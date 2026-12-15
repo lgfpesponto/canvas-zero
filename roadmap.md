@@ -65,3 +65,5 @@
 - [x] Desmanchar: sola preenchida como na ficha (tipo, bico, cor da sola, cor da vira) com tabela de preço própria (couro 60, borracha preta 25, borracha marrom/branca 40, jump 30, infantil 25, PVC 25, PVC off white 40, rústica 30, borracha city 30, vira preta/rosa +10); canhoto igual ao da ficha normal
 - [x] Desmanchar: função reconciliar-precos publicada com a nova tabela; 13 testes de preço/campos passaram e ficha de teste conferida
 - [ ] Desmanchar: conferir os novos campos de sola com login real — bloqueado: sessão indisponível no Supabase externo
+
+- [x] Desmanchar: couro R$ 65 nos campos novos de sola (antigos "De couro" mantêm R$ 60); Modelo e Tamanho primeiro, sola liberada só depois dos dois
